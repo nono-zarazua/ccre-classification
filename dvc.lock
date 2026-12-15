@@ -16578,96 +16578,119 @@ stages:
   render_tangermeme_report_GRCh38:
     cmd: bash src/render_tangermeme_report.sh
     deps:
+    - path: data/motifs/hocomoco14/H14CORE-CLUSTERED.meme
+      hash: md5
+      md5: 39d96683d7b2ffaa8867aaa18abde19d
+      size: 799654
     - path: reports/tangermeme_GRCh38_results.Rmd
       hash: md5
-      md5: 2ae4ac9f32c923b3d8eaaf02122ca21e
-      size: 12751
+      md5: 3fd679076e815bd69146f55f3583c714
+      size: 19752
     - path: 
-        results/evn/GRCh38/alphagenome/real/tangermeme_clustered/through_chrX/audit.json
+        results/evn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/audit.json
       hash: md5
       md5: 6057c46b50445e79dcf5f725b5089077
       size: 6803
     - path: 
-        results/evn/GRCh38/alphagenome/real/tangermeme_clustered/through_chrX/candidate_region_tests.tsv
+        results/evn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/candidate_region_tests.tsv
       hash: md5
-      md5: 8834730421e710772c2452e24d2ccaf6
-      size: 66439
+      md5: 6ed5be42b0baf1f7ac38b91c64c1e6c5
+      size: 10129758
     - path: 
-        results/evn/GRCh38/alphagenome/real/tangermeme_clustered/through_chrX/ism_validation.tsv
+        results/evn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/ism_validation.tsv
       hash: md5
-      md5: 9975dd348c0219eda005c17db0ca9375
-      size: 4938
+      md5: baaefc00f7c8de313d9ae3386ddb4e4f
+      size: 4942
     - path: 
-        results/evn/GRCh38/alphagenome/real/tangermeme_clustered/through_chrX/metadata.json
+        results/evn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/metadata.json
       hash: md5
-      md5: a0434cfbc28449c573cb42ce8ff41b72
-      size: 3100
+      md5: 3848e8091ac06c3c7f4a032040bb0952
+      size: 3643
     - path: 
-        results/evn/GRCh38/alphagenome/real/tangermeme_clustered/through_chrX/motif_cluster_summary.tsv
+        results/evn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/motif_annotation_summary.tsv
       hash: md5
-      md5: ab690f171dac29c11599d8c1a10bc143
-      size: 37328
+      md5: ba429deb555fefd8e5496fd4edf5d1ec
+      size: 458306
     - path: 
-        results/evs/GRCh38/alphagenome/real/tangermeme_clustered/through_chrX/audit.json
+        results/evn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/motif_cluster_summary.tsv
+      hash: md5
+      md5: c2c67d45ec85a701e89471a29f2f1c2c
+      size: 379436
+    - path: 
+        results/evs/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/audit.json
       hash: md5
       md5: 980ec2825fdef6edaf991d361d59c9cc
       size: 6790
     - path: 
-        results/evs/GRCh38/alphagenome/real/tangermeme_clustered/through_chrX/candidate_region_tests.tsv
+        results/evs/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/candidate_region_tests.tsv
       hash: md5
-      md5: 34d9977db5599c13640d41499ae1086c
-      size: 67795
+      md5: 767363dade1113e2a0f714a2eaec1ec4
+      size: 10363574
     - path: 
-        results/evs/GRCh38/alphagenome/real/tangermeme_clustered/through_chrX/ism_validation.tsv
+        results/evs/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/ism_validation.tsv
       hash: md5
-      md5: d65d5196cec95a19927225ae4fc714ba
-      size: 5060
+      md5: 0a7dff0f41e3f5af687252a958554718
+      size: 5075
     - path: 
-        results/evs/GRCh38/alphagenome/real/tangermeme_clustered/through_chrX/metadata.json
+        results/evs/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/metadata.json
       hash: md5
-      md5: 2126c97d924dc40aa36b9c8e802f841d
-      size: 3090
+      md5: 8d13dd1839d827b0cc96a21e99ea873d
+      size: 3629
     - path: 
-        results/evs/GRCh38/alphagenome/real/tangermeme_clustered/through_chrX/motif_cluster_summary.tsv
+        results/evs/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/motif_annotation_summary.tsv
       hash: md5
-      md5: affaee7c2d55d849c7b306b653fccfab
-      size: 46996
+      md5: 8cc574716ec6a3b5ed89de0afa999e61
+      size: 467614
     - path: 
-        results/svn/GRCh38/alphagenome/real/tangermeme_clustered/through_chrX/audit.json
+        results/evs/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/motif_cluster_summary.tsv
+      hash: md5
+      md5: 7764f98cf0048c015e8575a9136a2e46
+      size: 376588
+    - path: 
+        results/svn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/audit.json
       hash: md5
       md5: df9d3c65ae656fab9d0b9cf84c2fd25c
       size: 6798
     - path: 
-        results/svn/GRCh38/alphagenome/real/tangermeme_clustered/through_chrX/candidate_region_tests.tsv
+        results/svn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/candidate_region_tests.tsv
       hash: md5
-      md5: 8ce22d868fcdd54e8167822d4dd46c95
-      size: 66498
+      md5: 2d77223431ca35a6071d2bd2dc05adb3
+      size: 10130712
     - path: 
-        results/svn/GRCh38/alphagenome/real/tangermeme_clustered/through_chrX/ism_validation.tsv
+        results/svn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/ism_validation.tsv
       hash: md5
-      md5: 9139daa6d1bf1143cce558b9c783744c
-      size: 4956
+      md5: 456b9081c46b03c139f2d1691de915aa
+      size: 4962
     - path: 
-        results/svn/GRCh38/alphagenome/real/tangermeme_clustered/through_chrX/metadata.json
+        results/svn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/metadata.json
       hash: md5
-      md5: 26d96b4c374c8aa4a4016a2946a013b2
-      size: 3101
+      md5: 147fc91538a5615bfb2add6008c145b7
+      size: 3641
     - path: 
-        results/svn/GRCh38/alphagenome/real/tangermeme_clustered/through_chrX/motif_cluster_summary.tsv
+        results/svn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/motif_annotation_summary.tsv
       hash: md5
-      md5: 1456ae649ad429929fb00f8ac51c459e
-      size: 45896
+      md5: 217a80fedfb9efe17f615e33b56a2655
+      size: 462981
+    - path: 
+        results/svn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/motif_cluster_summary.tsv
+      hash: md5
+      md5: f5d7b3d84dbfe99efa372d63d9eea512
+      size: 392826
+    - path: src/render_tangermeme_motif_logos.py
+      hash: md5
+      md5: 943bf4ea65f0004d1288c885cbc7bb38
+      size: 6898
     - path: src/render_tangermeme_report.sh
       hash: md5
-      md5: 53a1e766e4ab907b64cfa5dc48e470ea
-      size: 492
+      md5: 3b749d5bf1633e15c1ee26ad521bbdc0
+      size: 2546
       isexec: true
     outs:
     - path: 
-        reports/rendered/feature-importance/alphagenome_tangermeme_GRCh38.html
+        reports/rendered/feature-importance/alphagenome_tangermeme_recursive_GRCh38.html
       hash: md5
-      md5: c6c65d7ec836f5cde2dd21ddc7b813f7
-      size: 2201382
+      md5: b460e6f804969ffdeb770f96ce6a2de2
+      size: 5524482
   build_JASPAR2026_human_motifs:
     cmd: python3 src/build_JASPAR2026_human_motifs.py
     deps:
@@ -16976,47 +16999,643 @@ stages:
   render_gkmexplain_report_GRCh38:
     cmd: bash src/render_gkmexplain_report.sh
     deps:
-    - path: reports/gkmexplain_GRCh38_results.Rmd
+    - path: reports/gkmexplain_recursive_ablation_GRCh38_results.Rmd
       hash: md5
-      md5: ef4fde2fefa334404dae551dbd56bd5d
-      size: 12606
-    - path: results/evn/GRCh38/ls-gkm/real/gkmexplain/through_chrX
+      md5: 34ac833c6ad2b1e6085b96351baf11d5
+      size: 14821
+    - path: 
+        results/evn/GRCh38/ls-gkm/real/gkmexplain_recursive/through_chrX/manifest.tsv
       hash: md5
-      md5: 7580c951be3def1f42e86e0d9f3702fb.dir
-      size: 543197235
-      nfiles: 8
-    - path: results/evn/GRCh38/ls-gkm/real/gkmexplain_hocomoco14/through_chrX
+      md5: 482355b83d5ec29bf482d2b4945a006c
+      size: 2510108
+    - path: 
+        results/evn/GRCh38/ls-gkm/real/gkmexplain_recursive_ablation/through_chrX
       hash: md5
-      md5: 9d29127e73f3d9c499bb04c675901b91.dir
-      size: 97372004
-      nfiles: 285
-    - path: results/evs/GRCh38/ls-gkm/real/gkmexplain/through_chrX
+      md5: 074e19c84e554bdd76de3cdf9d796b41.dir
+      size: 290376558
+      nfiles: 10
+    - path: 
+        results/evs/GRCh38/ls-gkm/real/gkmexplain_recursive/through_chrX/manifest.tsv
       hash: md5
-      md5: 2a5f1fc59f8fa9f8bfdd2c72a914ed94.dir
-      size: 554658128
-      nfiles: 8
-    - path: results/evs/GRCh38/ls-gkm/real/gkmexplain_hocomoco14/through_chrX
+      md5: e579f988049fa0e0e355a0886018a84b
+      size: 2169623
+    - path: 
+        results/evs/GRCh38/ls-gkm/real/gkmexplain_recursive_ablation/through_chrX
       hash: md5
-      md5: a61f06554d6d69394e51b7f49a03d73f.dir
-      size: 44826575
-      nfiles: 141
-    - path: results/svn/GRCh38/ls-gkm/real/gkmexplain/through_chrX
+      md5: 3d35e151f0f57e66cd24fa3b60c53ce3.dir
+      size: 291380617
+      nfiles: 10
+    - path: 
+        results/svn/GRCh38/ls-gkm/real/gkmexplain_recursive/through_chrX/manifest.tsv
       hash: md5
-      md5: b9e4cd4c4c4751ad27664c205ec91106.dir
-      size: 417815176
-      nfiles: 7
-    - path: results/svn/GRCh38/ls-gkm/real/gkmexplain_hocomoco14/through_chrX
+      md5: 1be003488efee273b0d466e97f03adc5
+      size: 2136578
+    - path: 
+        results/svn/GRCh38/ls-gkm/real/gkmexplain_recursive_ablation/through_chrX
       hash: md5
-      md5: 87d5403e4c395ceae24acc42caafeaa0.dir
-      size: 92081650
-      nfiles: 269
+      md5: 4ca8520dde09373c29ca7d8d4337943f.dir
+      size: 280604558
+      nfiles: 10
     - path: src/render_gkmexplain_report.sh
       hash: md5
-      md5: 899ad974f1f0d0f82c5fb6c23a1f9643
-      size: 485
+      md5: a6869bb04e608f79f85792243624bc0a
+      size: 504
       isexec: true
     outs:
     - path: reports/rendered/feature-importance/lsgkm_gkmexplain_GRCh38.html
       hash: md5
-      md5: 9de32018bd62078c37dbec33df0f0172
-      size: 7655036
+      md5: 139b091c7f1e3f6ac01f9318151813e7
+      size: 4161226
+  tangermeme_analysis:
+    cmd: sbatch --wait --export=ALL,SEQLET_SELECTION=recursive 
+      slurm/tangermeme_analysis.sh
+    deps:
+    - path: data/motifs/hocomoco14/H14CORE-CLUSTERED.meme
+      hash: md5
+      md5: 39d96683d7b2ffaa8867aaa18abde19d
+      size: 799654
+    - path: data/motifs/hocomoco14/cluster_list.tsv
+      hash: md5
+      md5: ffa96d254237c7edb65db5ca5b99511a
+      size: 132479
+    - path: data/processed/evn/GRCh38/real/test_neg.fa
+      hash: md5
+      md5: b1c43ccbb0f161fcae77e3c47653178e
+      size: 5267163
+    - path: data/processed/evn/GRCh38/real/test_pos.fa
+      hash: md5
+      md5: 1b39293d0ba6538add143a4f7baf6ae8
+      size: 4912105
+    - path: data/processed/evs/GRCh38/real/test_neg.fa
+      hash: md5
+      md5: 72ab834bce8cf3affb1d2389ddc89c1d
+      size: 4375580
+    - path: data/processed/evs/GRCh38/real/test_pos.fa
+      hash: md5
+      md5: b6e221a25239888cc3da7a54d4eaafd6
+      size: 4399222
+    - path: data/processed/svn/GRCh38/real/test_neg.fa
+      hash: md5
+      md5: 0e37d76e08ccb19df2cb5e049dc8679e
+      size: 4456042
+    - path: data/processed/svn/GRCh38/real/test_pos.fa
+      hash: md5
+      md5: 8a70c991e2a6c294923236fc5d3a7615
+      size: 4145864
+    - path: 
+        models/evn/GRCh38/alphagenome/real/chromosome_learning_curves/through_chrX/through_chrX.best_head.pt
+      hash: md5
+      md5: dcac66a9560534bed6d77e7a256d46ef
+      size: 12608700
+    - path: 
+        models/evs/GRCh38/alphagenome/real/chromosome_learning_curves/through_chrX/through_chrX.best_head.pt
+      hash: md5
+      md5: b731f896f1ca0a454762cbef2b186898
+      size: 12608700
+    - path: 
+        models/svn/GRCh38/alphagenome/real/chromosome_learning_curves/through_chrX/through_chrX.best_head.pt
+      hash: md5
+      md5: 18296d0af889a5cddb505bac93f70d02
+      size: 12608700
+    - path: slurm/tangermeme_analysis.sh
+      hash: md5
+      md5: efda1229f6101c368edef92a7355ede7
+      size: 3590
+      isexec: true
+    - path: src/tangermeme_analysis.py
+      hash: md5
+      md5: 1b3b0e320443641a95ccc50f2ef0135d
+      size: 77410
+      isexec: true
+    - path: weights/fold_0_weights.safetensors
+      hash: md5
+      md5: cb18d831d374e6dab5758a39021a719b
+      size: 920635044
+    outs:
+    - path: 
+        results/evn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX
+      hash: md5
+      md5: c316f334e00f10c8293054fb82112e2b.dir
+      size: 431993127
+      nfiles: 35
+    - path: 
+        results/evs/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX
+      hash: md5
+      md5: 9c6de4b3731bf44c05e909a0bd3197eb.dir
+      size: 429649400
+      nfiles: 35
+    - path: 
+        results/svn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX
+      hash: md5
+      md5: 32d3a55671b88e84302ba8277b1f7b60.dir
+      size: 402613597
+      nfiles: 35
+  alphagenome_motif_enrichment:
+    cmd: sbatch --wait slurm/alphagenome_motif_enrichment.sh
+    deps:
+    - path: data/motifs/hocomoco14/H14CORE-CLUSTERED.meme
+      hash: md5
+      md5: 39d96683d7b2ffaa8867aaa18abde19d
+      size: 799654
+    - path: data/motifs/hocomoco14/cluster_list.tsv
+      hash: md5
+      md5: ffa96d254237c7edb65db5ca5b99511a
+      size: 132479
+    - path: data/processed/evn/GRCh38/real/test_neg.fa
+      hash: md5
+      md5: b1c43ccbb0f161fcae77e3c47653178e
+      size: 5267163
+    - path: data/processed/evn/GRCh38/real/test_pos.fa
+      hash: md5
+      md5: 1b39293d0ba6538add143a4f7baf6ae8
+      size: 4912105
+    - path: data/processed/evs/GRCh38/real/test_neg.fa
+      hash: md5
+      md5: 72ab834bce8cf3affb1d2389ddc89c1d
+      size: 4375580
+    - path: data/processed/evs/GRCh38/real/test_pos.fa
+      hash: md5
+      md5: b6e221a25239888cc3da7a54d4eaafd6
+      size: 4399222
+    - path: data/processed/svn/GRCh38/real/test_neg.fa
+      hash: md5
+      md5: 0e37d76e08ccb19df2cb5e049dc8679e
+      size: 4456042
+    - path: data/processed/svn/GRCh38/real/test_pos.fa
+      hash: md5
+      md5: 8a70c991e2a6c294923236fc5d3a7615
+      size: 4145864
+    - path: 
+        models/evn/GRCh38/alphagenome/real/chromosome_learning_curves/through_chrX/through_chrX.best_head.pt
+      hash: md5
+      md5: dcac66a9560534bed6d77e7a256d46ef
+      size: 12608700
+    - path: 
+        models/evs/GRCh38/alphagenome/real/chromosome_learning_curves/through_chrX/through_chrX.best_head.pt
+      hash: md5
+      md5: b731f896f1ca0a454762cbef2b186898
+      size: 12608700
+    - path: 
+        models/svn/GRCh38/alphagenome/real/chromosome_learning_curves/through_chrX/through_chrX.best_head.pt
+      hash: md5
+      md5: 18296d0af889a5cddb505bac93f70d02
+      size: 12608700
+    - path: 
+        results/evn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/attributions.pt
+      hash: md5
+      md5: 077473ec2d206e8ab5a8d2d348716a38
+      size: 136234165
+    - path: 
+        results/evn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/audit.json
+      hash: md5
+      md5: 6057c46b50445e79dcf5f725b5089077
+      size: 6803
+    - path: 
+        results/evs/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/attributions.pt
+      hash: md5
+      md5: 8c8360110ed97c23a15e4e5bcdc58590
+      size: 117073077
+    - path: 
+        results/evs/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/audit.json
+      hash: md5
+      md5: 980ec2825fdef6edaf991d361d59c9cc
+      size: 6790
+    - path: 
+        results/svn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/attributions.pt
+      hash: md5
+      md5: 0c724f7bd696492628beb68953be791b
+      size: 115745973
+    - path: 
+        results/svn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/audit.json
+      hash: md5
+      md5: df9d3c65ae656fab9d0b9cf84c2fd25c
+      size: 6798
+    - path: slurm/alphagenome_motif_enrichment.sh
+      hash: md5
+      md5: 0911076e17f4af9f02848dc7a57b5a96
+      size: 2321
+    - path: src/motif_attribution_enrichment.py
+      hash: md5
+      md5: bcc08210f26ec82c397d1f83ab3a9384
+      size: 44624
+    - path: weights/fold_0_weights.safetensors
+      hash: md5
+      md5: cb18d831d374e6dab5758a39021a719b
+      size: 920635044
+    outs:
+    - path: results/evn/GRCh38/alphagenome/real/motif_enrichment/through_chrX
+      hash: md5
+      md5: ef621cb85eedbc00b88b3b8b1231fa20.dir
+      size: 24275650
+      nfiles: 8
+    - path: results/evs/GRCh38/alphagenome/real/motif_enrichment/through_chrX
+      hash: md5
+      md5: d253b6f764488988093a08a50e636aa6.dir
+      size: 27232949
+      nfiles: 8
+    - path: results/svn/GRCh38/alphagenome/real/motif_enrichment/through_chrX
+      hash: md5
+      md5: 253ed21b9a26009769bc2c1c19da6f8c.dir
+      size: 35171578
+      nfiles: 8
+  gkmexplain_motif_enrichment:
+    cmd: sbatch --wait slurm/gkmexplain_motif_enrichment.sh
+    deps:
+    - path: data/motifs/hocomoco14/H14CORE-CLUSTERED.meme
+      hash: md5
+      md5: 39d96683d7b2ffaa8867aaa18abde19d
+      size: 799654
+    - path: data/motifs/hocomoco14/cluster_list.tsv
+      hash: md5
+      md5: ffa96d254237c7edb65db5ca5b99511a
+      size: 132479
+    - path: data/processed/evn/GRCh38/real/test_neg.fa
+      hash: md5
+      md5: b1c43ccbb0f161fcae77e3c47653178e
+      size: 5267163
+    - path: data/processed/evn/GRCh38/real/test_pos.fa
+      hash: md5
+      md5: 1b39293d0ba6538add143a4f7baf6ae8
+      size: 4912105
+    - path: data/processed/evs/GRCh38/real/test_neg.fa
+      hash: md5
+      md5: 72ab834bce8cf3affb1d2389ddc89c1d
+      size: 4375580
+    - path: data/processed/evs/GRCh38/real/test_pos.fa
+      hash: md5
+      md5: b6e221a25239888cc3da7a54d4eaafd6
+      size: 4399222
+    - path: data/processed/svn/GRCh38/real/test_neg.fa
+      hash: md5
+      md5: 0e37d76e08ccb19df2cb5e049dc8679e
+      size: 4456042
+    - path: data/processed/svn/GRCh38/real/test_pos.fa
+      hash: md5
+      md5: 8a70c991e2a6c294923236fc5d3a7615
+      size: 4145864
+    - path: 
+        predictions/evn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_dinucleotide_shuffled.fa
+      hash: md5
+      md5: 9a6f339647ad6b87502aa20abd62c33f
+      size: 331142
+    - path: 
+        predictions/evn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_mode0.txt
+      hash: md5
+      md5: 9dc4b0ca6da5aa5c2a30f152631c1575
+      size: 76032256
+    - path: 
+        predictions/evn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_null_mode0.txt
+      hash: md5
+      md5: bc5136f7670b02c118618c38654f5108
+      size: 4560454
+    - path: 
+        predictions/evn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_dinucleotide_shuffled.fa
+      hash: md5
+      md5: 417f076beed3204461e2c302afd93194
+      size: 309127
+    - path: 
+        predictions/evn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_mode0.txt
+      hash: md5
+      md5: fa7b842ad4e6c5f3f6d629e52df346eb
+      size: 75491505
+    - path: 
+        predictions/evn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_null_mode0.txt
+      hash: md5
+      md5: 67d0b9ff63eb03e6504dae4a344de049
+      size: 4542687
+    - path: 
+        predictions/evs/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_dinucleotide_shuffled.fa
+      hash: md5
+      md5: 47c869610a6646db2fb462b1732970f9
+      size: 322717
+    - path: 
+        predictions/evs/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_mode0.txt
+      hash: md5
+      md5: 9d2f6bcef417f1b7abce09c58a48afb1
+      size: 65735356
+    - path: 
+        predictions/evs/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_null_mode0.txt
+      hash: md5
+      md5: cb773b2a4f588e3eecfb8d5b0ef9facd
+      size: 4639226
+    - path: 
+        predictions/evs/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_dinucleotide_shuffled.fa
+      hash: md5
+      md5: eb0e1fdb76b7a8eeb8b6cc132b75fa9b
+      size: 322446
+    - path: 
+        predictions/evs/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_mode0.txt
+      hash: md5
+      md5: 9acd817b1fbe7194daad399c360ab197
+      size: 65990488
+    - path: 
+        predictions/evs/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_null_mode0.txt
+      hash: md5
+      md5: 91cd50340260c37b50f282c24be30128
+      size: 4624814
+    - path: 
+        predictions/svn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_dinucleotide_shuffled.fa
+      hash: md5
+      md5: 5f2d0d29f816be40a39f83c315b430ed
+      size: 327608
+    - path: 
+        predictions/svn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_mode0.txt
+      hash: md5
+      md5: d9e35761b8afaa97f1fc266d3fe76808
+      size: 64220103
+    - path: 
+        predictions/svn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_null_mode0.txt
+      hash: md5
+      md5: d490184da85c98c7a5be5ec2cdaf3bb1
+      size: 4494402
+    - path: 
+        predictions/svn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_dinucleotide_shuffled.fa
+      hash: md5
+      md5: 76634df058fb5f1ceb26760c597198e7
+      size: 308989
+    - path: 
+        predictions/svn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_mode0.txt
+      hash: md5
+      md5: 4336f84e5f1d7d7810b6306c30278ca3
+      size: 63737093
+    - path: 
+        predictions/svn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_null_mode0.txt
+      hash: md5
+      md5: 303097f448d23431219d33c8e0ab830a
+      size: 4549063
+    - path: slurm/gkmexplain_motif_enrichment.sh
+      hash: md5
+      md5: a3978cd412e93f273de1469652f614b3
+      size: 2260
+    - path: src/motif_attribution_enrichment.py
+      hash: md5
+      md5: bcc08210f26ec82c397d1f83ab3a9384
+      size: 44624
+    outs:
+    - path: results/evn/GRCh38/ls-gkm/real/motif_enrichment/through_chrX
+      hash: md5
+      md5: 7fa6a4dd372fc5824b292b52284ffb2c.dir
+      size: 23149593
+      nfiles: 8
+    - path: results/evs/GRCh38/ls-gkm/real/motif_enrichment/through_chrX
+      hash: md5
+      md5: bbc738d12d6a40ee45e75c5e4e677910.dir
+      size: 26735777
+      nfiles: 8
+    - path: results/svn/GRCh38/ls-gkm/real/motif_enrichment/through_chrX
+      hash: md5
+      md5: edc500a4c91b4d9b3581564bea76b991.dir
+      size: 35628069
+      nfiles: 8
+  render_motif_enrichment_reports_GRCh38:
+    cmd: bash src/render_motif_enrichment_reports.sh
+    deps:
+    - path: reports/motif_attribution_enrichment_GRCh38_results.Rmd
+      hash: md5
+      md5: 35ebdc496580ee26034209995f480a99
+      size: 18127
+    - path: results/evn/GRCh38/alphagenome/real/motif_enrichment/through_chrX
+      hash: md5
+      md5: ef621cb85eedbc00b88b3b8b1231fa20.dir
+      size: 24275650
+      nfiles: 8
+    - path: results/evn/GRCh38/ls-gkm/real/motif_enrichment/through_chrX
+      hash: md5
+      md5: 7fa6a4dd372fc5824b292b52284ffb2c.dir
+      size: 23149593
+      nfiles: 8
+    - path: results/evs/GRCh38/alphagenome/real/motif_enrichment/through_chrX
+      hash: md5
+      md5: d253b6f764488988093a08a50e636aa6.dir
+      size: 27232949
+      nfiles: 8
+    - path: results/evs/GRCh38/ls-gkm/real/motif_enrichment/through_chrX
+      hash: md5
+      md5: bbc738d12d6a40ee45e75c5e4e677910.dir
+      size: 26735777
+      nfiles: 8
+    - path: results/svn/GRCh38/alphagenome/real/motif_enrichment/through_chrX
+      hash: md5
+      md5: 253ed21b9a26009769bc2c1c19da6f8c.dir
+      size: 35171578
+      nfiles: 8
+    - path: results/svn/GRCh38/ls-gkm/real/motif_enrichment/through_chrX
+      hash: md5
+      md5: edc500a4c91b4d9b3581564bea76b991.dir
+      size: 35628069
+      nfiles: 8
+    - path: src/render_motif_enrichment_reports.sh
+      hash: md5
+      md5: d01b61d5ed8aafdcd57962bcd93f5db7
+      size: 913
+    outs:
+    - path: 
+        reports/rendered/feature-importance/alphagenome_motif_enrichment_GRCh38_vol2.html
+      hash: md5
+      md5: 8357618f102f6ede239445fc849468cf
+      size: 1527684
+    - path: 
+        reports/rendered/feature-importance/lsgkm_motif_enrichment_GRCh38_vol2.html
+      hash: md5
+      md5: dba905581b415244722f549bb5b7ae0d
+      size: 1532844
+    - path: 
+        reports/tables/alphagenome_fimo_attribution_kneedle_clusters_GRCh38.tsv
+      hash: md5
+      md5: c7134e3eb2b5385763ce7666585c4492
+      size: 208061
+    - path: 
+        reports/tables/alphagenome_fimo_attribution_kneedle_thresholds_GRCh38.tsv
+      hash: md5
+      md5: aae1698357708a6302cef83d0588c075
+      size: 826
+    - path: reports/tables/ls-gkm_fimo_attribution_kneedle_clusters_GRCh38.tsv
+      hash: md5
+      md5: e80b71e4893f452fe8fc51c62301e207
+      size: 193824
+    - path: reports/tables/ls-gkm_fimo_attribution_kneedle_thresholds_GRCh38.tsv
+      hash: md5
+      md5: 49d6fc903f131a4c55ef8c22acb20086
+      size: 802
+  gkmexplain_recursive_seqlets:
+    cmd: sbatch --wait slurm/gkmexplain_recursive_seqlets.sh
+    deps:
+    - path: data/motifs/hocomoco14/H14CORE-CLUSTERED.meme
+      hash: md5
+      md5: 39d96683d7b2ffaa8867aaa18abde19d
+      size: 799654
+    - path: data/motifs/hocomoco14/cluster_list.tsv
+      hash: md5
+      md5: ffa96d254237c7edb65db5ca5b99511a
+      size: 132479
+    - path: data/processed/evn/GRCh38/real/test_neg.fa
+      hash: md5
+      md5: b1c43ccbb0f161fcae77e3c47653178e
+      size: 5267163
+    - path: data/processed/evn/GRCh38/real/test_pos.fa
+      hash: md5
+      md5: 1b39293d0ba6538add143a4f7baf6ae8
+      size: 4912105
+    - path: data/processed/evs/GRCh38/real/test_neg.fa
+      hash: md5
+      md5: 72ab834bce8cf3affb1d2389ddc89c1d
+      size: 4375580
+    - path: data/processed/evs/GRCh38/real/test_pos.fa
+      hash: md5
+      md5: b6e221a25239888cc3da7a54d4eaafd6
+      size: 4399222
+    - path: data/processed/svn/GRCh38/real/test_neg.fa
+      hash: md5
+      md5: 0e37d76e08ccb19df2cb5e049dc8679e
+      size: 4456042
+    - path: data/processed/svn/GRCh38/real/test_pos.fa
+      hash: md5
+      md5: 8a70c991e2a6c294923236fc5d3a7615
+      size: 4145864
+    - path: 
+        predictions/evn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_mode0.txt
+      hash: md5
+      md5: 9dc4b0ca6da5aa5c2a30f152631c1575
+      size: 76032256
+    - path: 
+        predictions/evn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_mode0.txt
+      hash: md5
+      md5: fa7b842ad4e6c5f3f6d629e52df346eb
+      size: 75491505
+    - path: 
+        predictions/evs/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_mode0.txt
+      hash: md5
+      md5: 9d2f6bcef417f1b7abce09c58a48afb1
+      size: 65735356
+    - path: 
+        predictions/evs/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_mode0.txt
+      hash: md5
+      md5: 9acd817b1fbe7194daad399c360ab197
+      size: 65990488
+    - path: 
+        predictions/svn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_mode0.txt
+      hash: md5
+      md5: d9e35761b8afaa97f1fc266d3fe76808
+      size: 64220103
+    - path: 
+        predictions/svn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_mode0.txt
+      hash: md5
+      md5: 4336f84e5f1d7d7810b6306c30278ca3
+      size: 63737093
+    - path: slurm/gkmexplain_recursive_seqlets.sh
+      hash: md5
+      md5: 8ff86cac59001189ecedcd56d4b78687
+      size: 1702
+      isexec: true
+    - path: src/build_gkmexplain_recursive_seqlets.py
+      hash: md5
+      md5: 3491ea00bde7c09c6e16e95bc332bb1c
+      size: 16820
+      isexec: true
+    outs:
+    - path: results/evn/GRCh38/ls-gkm/real/gkmexplain_recursive/through_chrX
+      hash: md5
+      md5: 78fc410d4353704ce5c2fd3500274066.dir
+      size: 98516287
+      nfiles: 6
+    - path: results/evs/GRCh38/ls-gkm/real/gkmexplain_recursive/through_chrX
+      hash: md5
+      md5: 32cb9df63801d7fd73e2eafb60d504ae.dir
+      size: 98489035
+      nfiles: 6
+    - path: results/svn/GRCh38/ls-gkm/real/gkmexplain_recursive/through_chrX
+      hash: md5
+      md5: 4861907ecb3825c5675ddc3c418a2ac8.dir
+      size: 87652226
+      nfiles: 6
+  gkmexplain_recursive_ablation:
+    cmd: sbatch --wait slurm/gkmexplain_ablation.sh
+    deps:
+    - path: data/processed/evn/GRCh38/real/test_neg.fa
+      hash: md5
+      md5: b1c43ccbb0f161fcae77e3c47653178e
+      size: 5267163
+    - path: data/processed/evn/GRCh38/real/test_pos.fa
+      hash: md5
+      md5: 1b39293d0ba6538add143a4f7baf6ae8
+      size: 4912105
+    - path: data/processed/evs/GRCh38/real/test_neg.fa
+      hash: md5
+      md5: 72ab834bce8cf3affb1d2389ddc89c1d
+      size: 4375580
+    - path: data/processed/evs/GRCh38/real/test_pos.fa
+      hash: md5
+      md5: b6e221a25239888cc3da7a54d4eaafd6
+      size: 4399222
+    - path: data/processed/svn/GRCh38/real/test_neg.fa
+      hash: md5
+      md5: 0e37d76e08ccb19df2cb5e049dc8679e
+      size: 4456042
+    - path: data/processed/svn/GRCh38/real/test_pos.fa
+      hash: md5
+      md5: 8a70c991e2a6c294923236fc5d3a7615
+      size: 4145864
+    - path: 
+        models/evn/GRCh38/ls-gkm/real/chromosome_learning_curves/through_chrX/through_chrX.model.txt
+      hash: md5
+      md5: 6d1a8c6e8c758d6a14aedc491a4fcc22
+      size: 55354968
+    - path: 
+        models/evs/GRCh38/ls-gkm/real/chromosome_learning_curves/through_chrX/through_chrX.model.txt
+      hash: md5
+      md5: 8c869a79bc6d198171ecc8438d220830
+      size: 73169437
+    - path: 
+        models/svn/GRCh38/ls-gkm/real/chromosome_learning_curves/through_chrX/through_chrX.model.txt
+      hash: md5
+      md5: 9342005e3df1021a5981aaaf398d7206
+      size: 50120087
+    - path: repos/lsgkm/bin/gkmpredict
+      hash: md5
+      md5: 940dcfc59e372a795426a811fd9707f5
+      size: 156184
+      isexec: true
+    - path: results/evn/GRCh38/ls-gkm/real/gkmexplain_recursive/through_chrX
+      hash: md5
+      md5: 78fc410d4353704ce5c2fd3500274066.dir
+      size: 98516287
+      nfiles: 6
+    - path: results/evs/GRCh38/ls-gkm/real/gkmexplain_recursive/through_chrX
+      hash: md5
+      md5: 32cb9df63801d7fd73e2eafb60d504ae.dir
+      size: 98489035
+      nfiles: 6
+    - path: results/svn/GRCh38/ls-gkm/real/gkmexplain_recursive/through_chrX
+      hash: md5
+      md5: 4861907ecb3825c5675ddc3c418a2ac8.dir
+      size: 87652226
+      nfiles: 6
+    - path: slurm/gkmexplain_ablation.sh
+      hash: md5
+      md5: f71025c6a77b562ae4aafe89f7f629b9
+      size: 2013
+      isexec: true
+    - path: src/gkmexplain_ablation.py
+      hash: md5
+      md5: ffeb7c757870147c9dac5b20eb73052c
+      size: 23367
+      isexec: true
+    outs:
+    - path: 
+        results/evn/GRCh38/ls-gkm/real/gkmexplain_recursive_ablation/through_chrX
+      hash: md5
+      md5: 074e19c84e554bdd76de3cdf9d796b41.dir
+      size: 290376558
+      nfiles: 10
+    - path: 
+        results/evs/GRCh38/ls-gkm/real/gkmexplain_recursive_ablation/through_chrX
+      hash: md5
+      md5: 3d35e151f0f57e66cd24fa3b60c53ce3.dir
+      size: 291380617
+      nfiles: 10
+    - path: 
+        results/svn/GRCh38/ls-gkm/real/gkmexplain_recursive_ablation/through_chrX
+      hash: md5
+      md5: 4ca8520dde09373c29ca7d8d4337943f.dir
+      size: 280604558
+      nfiles: 10

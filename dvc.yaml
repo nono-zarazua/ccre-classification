@@ -1260,6 +1260,33 @@ stages:
     - results/evn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX
     - results/evs/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX
     - results/svn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX
+  alphagenome_motif_enrichment:
+    cmd: sbatch --wait slurm/alphagenome_motif_enrichment.sh
+    deps:
+    - data/motifs/hocomoco14/H14CORE-CLUSTERED.meme
+    - data/motifs/hocomoco14/cluster_list.tsv
+    - data/processed/evn/GRCh38/real/test_neg.fa
+    - data/processed/evn/GRCh38/real/test_pos.fa
+    - data/processed/evs/GRCh38/real/test_neg.fa
+    - data/processed/evs/GRCh38/real/test_pos.fa
+    - data/processed/svn/GRCh38/real/test_neg.fa
+    - data/processed/svn/GRCh38/real/test_pos.fa
+    - models/evn/GRCh38/alphagenome/real/chromosome_learning_curves/through_chrX/through_chrX.best_head.pt
+    - models/evs/GRCh38/alphagenome/real/chromosome_learning_curves/through_chrX/through_chrX.best_head.pt
+    - models/svn/GRCh38/alphagenome/real/chromosome_learning_curves/through_chrX/through_chrX.best_head.pt
+    - results/evn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/attributions.pt
+    - results/evn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/audit.json
+    - results/evs/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/attributions.pt
+    - results/evs/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/audit.json
+    - results/svn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/attributions.pt
+    - results/svn/GRCh38/alphagenome/real/tangermeme_clustered_recursive/through_chrX/audit.json
+    - slurm/alphagenome_motif_enrichment.sh
+    - src/motif_attribution_enrichment.py
+    - weights/fold_0_weights.safetensors
+    outs:
+    - results/evn/GRCh38/alphagenome/real/motif_enrichment/through_chrX
+    - results/evs/GRCh38/alphagenome/real/motif_enrichment/through_chrX
+    - results/svn/GRCh38/alphagenome/real/motif_enrichment/through_chrX
   render_tangermeme_report_GRCh38:
     cmd: bash src/render_tangermeme_report.sh
     deps:
@@ -1348,16 +1375,114 @@ stages:
     - results/evn/GRCh38/ls-gkm/real/gkmexplain_hocomoco14/through_chrX
     - results/evs/GRCh38/ls-gkm/real/gkmexplain_hocomoco14/through_chrX
     - results/svn/GRCh38/ls-gkm/real/gkmexplain_hocomoco14/through_chrX
+  gkmexplain_recursive_seqlets:
+    cmd: sbatch --wait slurm/gkmexplain_recursive_seqlets.sh
+    deps:
+    - data/motifs/hocomoco14/H14CORE-CLUSTERED.meme
+    - data/motifs/hocomoco14/cluster_list.tsv
+    - data/processed/evn/GRCh38/real/test_neg.fa
+    - data/processed/evn/GRCh38/real/test_pos.fa
+    - data/processed/evs/GRCh38/real/test_neg.fa
+    - data/processed/evs/GRCh38/real/test_pos.fa
+    - data/processed/svn/GRCh38/real/test_neg.fa
+    - data/processed/svn/GRCh38/real/test_pos.fa
+    - predictions/evn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_mode0.txt
+    - predictions/evn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_mode0.txt
+    - predictions/evs/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_mode0.txt
+    - predictions/evs/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_mode0.txt
+    - predictions/svn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_mode0.txt
+    - predictions/svn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_mode0.txt
+    - slurm/gkmexplain_recursive_seqlets.sh
+    - src/build_gkmexplain_recursive_seqlets.py
+    outs:
+    - results/evn/GRCh38/ls-gkm/real/gkmexplain_recursive/through_chrX
+    - results/evs/GRCh38/ls-gkm/real/gkmexplain_recursive/through_chrX
+    - results/svn/GRCh38/ls-gkm/real/gkmexplain_recursive/through_chrX
+  gkmexplain_recursive_ablation:
+    cmd: sbatch --wait slurm/gkmexplain_ablation.sh
+    deps:
+    - data/processed/evn/GRCh38/real/test_neg.fa
+    - data/processed/evn/GRCh38/real/test_pos.fa
+    - data/processed/evs/GRCh38/real/test_neg.fa
+    - data/processed/evs/GRCh38/real/test_pos.fa
+    - data/processed/svn/GRCh38/real/test_neg.fa
+    - data/processed/svn/GRCh38/real/test_pos.fa
+    - models/evn/GRCh38/ls-gkm/real/chromosome_learning_curves/through_chrX/through_chrX.model.txt
+    - models/evs/GRCh38/ls-gkm/real/chromosome_learning_curves/through_chrX/through_chrX.model.txt
+    - models/svn/GRCh38/ls-gkm/real/chromosome_learning_curves/through_chrX/through_chrX.model.txt
+    - repos/lsgkm/bin/gkmpredict
+    - results/evn/GRCh38/ls-gkm/real/gkmexplain_recursive/through_chrX
+    - results/evs/GRCh38/ls-gkm/real/gkmexplain_recursive/through_chrX
+    - results/svn/GRCh38/ls-gkm/real/gkmexplain_recursive/through_chrX
+    - slurm/gkmexplain_ablation.sh
+    - src/gkmexplain_ablation.py
+    outs:
+    - results/evn/GRCh38/ls-gkm/real/gkmexplain_recursive_ablation/through_chrX
+    - results/evs/GRCh38/ls-gkm/real/gkmexplain_recursive_ablation/through_chrX
+    - results/svn/GRCh38/ls-gkm/real/gkmexplain_recursive_ablation/through_chrX
+  gkmexplain_motif_enrichment:
+    cmd: sbatch --wait slurm/gkmexplain_motif_enrichment.sh
+    deps:
+    - data/motifs/hocomoco14/H14CORE-CLUSTERED.meme
+    - data/motifs/hocomoco14/cluster_list.tsv
+    - data/processed/evn/GRCh38/real/test_neg.fa
+    - data/processed/evn/GRCh38/real/test_pos.fa
+    - data/processed/evs/GRCh38/real/test_neg.fa
+    - data/processed/evs/GRCh38/real/test_pos.fa
+    - data/processed/svn/GRCh38/real/test_neg.fa
+    - data/processed/svn/GRCh38/real/test_pos.fa
+    - predictions/evn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_dinucleotide_shuffled.fa
+    - predictions/evn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_mode0.txt
+    - predictions/evn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_null_mode0.txt
+    - predictions/evn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_dinucleotide_shuffled.fa
+    - predictions/evn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_mode0.txt
+    - predictions/evn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_null_mode0.txt
+    - predictions/evs/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_dinucleotide_shuffled.fa
+    - predictions/evs/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_mode0.txt
+    - predictions/evs/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_null_mode0.txt
+    - predictions/evs/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_dinucleotide_shuffled.fa
+    - predictions/evs/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_mode0.txt
+    - predictions/evs/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_null_mode0.txt
+    - predictions/svn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_dinucleotide_shuffled.fa
+    - predictions/svn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_mode0.txt
+    - predictions/svn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_neg_null_mode0.txt
+    - predictions/svn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_dinucleotide_shuffled.fa
+    - predictions/svn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_mode0.txt
+    - predictions/svn/GRCh38/ls-gkm/real/gkmexplain/through_chrX/test_pos_null_mode0.txt
+    - slurm/gkmexplain_motif_enrichment.sh
+    - src/motif_attribution_enrichment.py
+    outs:
+    - results/evn/GRCh38/ls-gkm/real/motif_enrichment/through_chrX
+    - results/evs/GRCh38/ls-gkm/real/motif_enrichment/through_chrX
+    - results/svn/GRCh38/ls-gkm/real/motif_enrichment/through_chrX
+  render_motif_enrichment_reports_GRCh38:
+    cmd: bash src/render_motif_enrichment_reports.sh
+    deps:
+    - reports/motif_attribution_enrichment_GRCh38_results.Rmd
+    - results/evn/GRCh38/alphagenome/real/motif_enrichment/through_chrX
+    - results/evn/GRCh38/ls-gkm/real/motif_enrichment/through_chrX
+    - results/evs/GRCh38/alphagenome/real/motif_enrichment/through_chrX
+    - results/evs/GRCh38/ls-gkm/real/motif_enrichment/through_chrX
+    - results/svn/GRCh38/alphagenome/real/motif_enrichment/through_chrX
+    - results/svn/GRCh38/ls-gkm/real/motif_enrichment/through_chrX
+    - src/render_motif_enrichment_reports.sh
+    outs:
+    - reports/rendered/feature-importance/alphagenome_motif_enrichment_GRCh38_vol2.html
+    - reports/rendered/feature-importance/lsgkm_motif_enrichment_GRCh38_vol2.html
+    - reports/tables/alphagenome_fimo_attribution_kneedle_clusters_GRCh38.tsv
+    - reports/tables/alphagenome_fimo_attribution_kneedle_thresholds_GRCh38.tsv
+    - reports/tables/ls-gkm_fimo_attribution_kneedle_clusters_GRCh38.tsv
+    - reports/tables/ls-gkm_fimo_attribution_kneedle_thresholds_GRCh38.tsv
   render_gkmexplain_report_GRCh38:
     cmd: bash src/render_gkmexplain_report.sh
     deps:
-    - reports/gkmexplain_GRCh38_results.Rmd
+    - reports/gkmexplain_recursive_ablation_GRCh38_results.Rmd
     - src/render_gkmexplain_report.sh
-    - results/evn/GRCh38/ls-gkm/real/gkmexplain/through_chrX
-    - results/evn/GRCh38/ls-gkm/real/gkmexplain_hocomoco14/through_chrX
-    - results/evs/GRCh38/ls-gkm/real/gkmexplain/through_chrX
-    - results/evs/GRCh38/ls-gkm/real/gkmexplain_hocomoco14/through_chrX
-    - results/svn/GRCh38/ls-gkm/real/gkmexplain/through_chrX
-    - results/svn/GRCh38/ls-gkm/real/gkmexplain_hocomoco14/through_chrX
+    - results/evn/GRCh38/ls-gkm/real/gkmexplain_recursive/through_chrX/manifest.tsv
+    - results/evn/GRCh38/ls-gkm/real/gkmexplain_recursive_ablation/through_chrX
+    - results/evs/GRCh38/ls-gkm/real/gkmexplain_recursive/through_chrX/manifest.tsv
+    - results/evs/GRCh38/ls-gkm/real/gkmexplain_recursive_ablation/through_chrX
+    - results/svn/GRCh38/ls-gkm/real/gkmexplain_recursive/through_chrX/manifest.tsv
+    - results/svn/GRCh38/ls-gkm/real/gkmexplain_recursive_ablation/through_chrX
     outs:
     - reports/rendered/feature-importance/lsgkm_gkmexplain_GRCh38.html

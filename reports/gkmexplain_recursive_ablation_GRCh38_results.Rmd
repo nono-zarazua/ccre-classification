@@ -1,0 +1,345 @@
+---
+title: "LS-GKM motif-importance analysis"
+subtitle: "GkmExplain recursive seqlets and perturbation analysis | held-out chr2 | real backgrounds"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    theme: cosmo
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE,
+                      fig.width=10, fig.height=6, dpi=150)
+suppressPackageStartupMessages({
+  library(dplyr); library(ggplot2); library(gt); library(jsonlite)
+  library(scales); library(tidyr)
+})
+theme_set(theme_minimal(base_size=12) +
+            theme(panel.grid.minor=element_blank(), legend.position="bottom"))
+
+task_labels <- c(evn="EVN", svn="SVN", evs="EVS")
+task_definitions <- c(EVN="Enhancer versus genomic background",
+                      SVN="Silencer versus genomic background",
+                      EVS="Enhancer versus silencer")
+task_colors <- c(EVN="#0072B2", SVN="#D55E00", EVS="#009E73")
+sign_colors <- c(negative="#7B3294", positive="#008837")
+as_logical <- function(x) x %in% c(TRUE, "True", "TRUE", 1, "1")
+
+read_task <- function(task) {
+  root <- file.path("results", task, "GRCh38", "ls-gkm", "real",
+                    "gkmexplain_recursive_ablation", "through_chrX")
+  recursive <- file.path("results", task, "GRCh38", "ls-gkm", "real",
+                         "gkmexplain_recursive", "through_chrX")
+  metrics_path <- file.path("results", task, "GRCh38", "ls-gkm", "real",
+                            "chromosome_learning_curves", "metrics.tsv")
+  required <- c("metadata.json", "audit.json", "all_seqlets.tsv",
+                "candidate_windows.tsv", "candidate_region_tests.tsv",
+                "matched_control_windows.tsv", "motif_cluster_summary.tsv")
+  missing <- required[!file.exists(file.path(root, required))]
+  if (!file.exists(file.path(recursive, "manifest.tsv")))
+    missing <- c(missing, file.path(recursive, "manifest.tsv"))
+  if (!file.exists(metrics_path)) missing <- c(missing, metrics_path)
+  if (length(missing)) stop(task, " is missing: ", paste(missing, collapse=", "))
+  label <- unname(task_labels[[task]])
+  manifest <- read.delim(file.path(recursive, "manifest.tsv"), check.names=FALSE)
+  test_metrics <- read.delim(metrics_path, check.names=FALSE) |>
+    filter(checkpoint == "through_chrX", split == "test")
+  if (nrow(test_metrics) != 1) {
+    stop(task, " requires exactly one through_chrX test metrics row")
+  }
+  if (test_metrics$n_evaluation_total[[1]] != nrow(manifest)) {
+    stop(task, " test metrics and GKMExplain manifest contain different sequence counts")
+  }
+  list(
+    metadata=read_json(file.path(root, "metadata.json"), simplifyVector=TRUE),
+    audit=read_json(file.path(root, "audit.json"), simplifyVector=TRUE),
+    manifest=manifest,
+    test_metrics=test_metrics,
+    seqlets=read.delim(file.path(root, "all_seqlets.tsv"), check.names=FALSE) |>
+      mutate(Task=.env$label),
+    candidates=read.delim(file.path(root, "candidate_windows.tsv"), check.names=FALSE) |>
+      mutate(Task=.env$label),
+    tests=read.delim(file.path(root, "candidate_region_tests.tsv"), check.names=FALSE) |>
+      mutate(Task=.env$label, important_region=as_logical(important_region)),
+    motifs=read.delim(file.path(root, "motif_cluster_summary.tsv"), check.names=FALSE) |>
+      mutate(Task=.env$label)
+  )
+}
+
+analyses <- setNames(lapply(names(task_labels), read_task), unname(task_labels))
+seqlets <- bind_rows(lapply(analyses, `[[`, "seqlets"))
+candidates <- bind_rows(lapply(analyses, `[[`, "candidates"))
+tests <- bind_rows(lapply(analyses, `[[`, "tests"))
+motifs <- bind_rows(lapply(analyses, `[[`, "motifs"))
+
+qc <- bind_rows(lapply(names(analyses), function(task) {
+  x <- analyses[[task]]
+  tibble(
+    Task=task,
+    AUROC=x$test_metrics$auroc[[1]],
+    `Test sequences`=x$test_metrics$n_evaluation_total[[1]],
+    `Attribution method`="GKMExplain contribution",
+    Seqlets=x$audit$recursive_seqlets,
+    `Ablation candidates`=x$audit$selected_candidates,
+    `Important regions`=x$audit$important_regions
+  )
+}))
+
+top_motif_plot <- function(task, n=10) {
+  base <- motifs |>
+    filter(Task == task, n_sites >= 2) |>
+    mutate(
+      conservative_effect=case_when(
+        bootstrap_ci_low > 0 ~ bootstrap_ci_low,
+        bootstrap_ci_high < 0 ~ -bootstrap_ci_high,
+        TRUE ~ 0
+      )
+    )
+
+  significant <- base |>
+    arrange(desc(n_important_regions), desc(abs(mean_ablation_delta))) |>
+    slice_head(n=n) |>
+    mutate(`Ranking criterion`="Most significant regions")
+
+  largest <- base |>
+    arrange(desc(abs(mean_ablation_delta))) |>
+    slice_head(n=n) |>
+    mutate(`Ranking criterion`="Largest absolute mean effect")
+
+  conservative <- base |>
+    arrange(desc(conservative_effect), desc(abs(mean_ablation_delta))) |>
+    slice_head(n=n) |>
+    mutate(`Ranking criterion`="Largest effect with tightest uncertainty")
+
+  criterion_levels <- c(
+    "Most significant regions",
+    "Largest absolute mean effect",
+    "Largest effect with tightest uncertainty"
+  )
+
+  d <- bind_rows(significant, largest, conservative) |>
+    mutate(`Ranking criterion`=factor(`Ranking criterion`, levels=criterion_levels)) |>
+    group_by(`Ranking criterion`) |>
+    mutate(rank=row_number(),
+           label=paste0(representative_gene, " (", sign, ")"),
+           plot_label=paste(`Ranking criterion`, label, sep="|||")) |>
+    ungroup() |>
+    mutate(plot_label=factor(plot_label, levels=rev(unique(plot_label))))
+
+  ggplot(d, aes(mean_ablation_delta, plot_label, color=sign, size=n_sites)) +
+    geom_errorbarh(aes(xmin=bootstrap_ci_low, xmax=bootstrap_ci_high),
+                   height=.16, linewidth=.7) +
+    geom_point(alpha=.92) +
+    geom_text(aes(label=comma(n_important_regions)),
+              color="grey15", size=3.2, vjust=-1.15,
+              show.legend=FALSE) +
+    geom_vline(xintercept=0, color="grey35", linewidth=.5) +
+    facet_wrap(vars(`Ranking criterion`), ncol=1, scales="free_y") +
+    scale_y_discrete(labels=function(x) sub("^.*\\|\\|\\|", "", x)) +
+    scale_color_manual(values=sign_colors) +
+    scale_size_continuous(range=c(2.5, 7), breaks=pretty_breaks(4)) +
+    scale_x_continuous(expand=expansion(mult=c(.14, .14))) +
+    labs(title=paste(task, "leading ablation-supported motif clusters"),
+         subtitle="Top: most significant regions. Middle: largest effects. Bottom: largest 95% CI bound away from zero.",
+         x="Mean native minus ablated LS-GKM score", y=NULL,
+         color="Contribution sign", size="Sites")
+}
+```
+
+# Scope
+
+This report interprets the final through-chrX LS-GKM models on their complete
+held-out chr2 test sets. GkmExplain mode 0 assigns observed-base contributions,
+variable-length recursive seqlets identify coherent regions, and TOMTOM maps
+the regions to clustered HOCOMOCO v14 CORE motifs.
+
+The strongest 30,000 regions per task are balanced across sequence class and
+contribution sign. Each candidate is compared with four equal-length,
+class-matched non-seqlet controls. Candidates and controls are
+dinucleotide-shuffled 20 times and rescored with the original model. The effect
+is \(\Delta=f(\mathrm{native})-f(\mathrm{ablated})\). A region is important
+when its empirical p-value passes Benjamini--Hochberg correction at 5% and its
+absolute effect exceeds the matched-control 95th percentile.
+
+# Quality control
+
+```{r qc-table}
+qc |>
+  gt() |>
+  tab_header(title="Analysis and attribution quality control") |>
+  fmt_number(columns=AUROC, decimals=3) |>
+  fmt_integer(columns=c(`Test sequences`, Seqlets, `Ablation candidates`,
+                        `Important regions`)) |>
+  cols_align(align="center", columns=everything())
+```
+
+Every task produced 30,000 candidate tests, 120,000 unique control assignments,
+and 3,000,000 perturbed-sequence scores. No control assignment was reused and
+no critical test field was missing. Important-region counts apply only to the
+strongest balanced ablation panel, not to every recursive seqlet.
+
+# Candidate design
+
+```{r candidate-balance}
+candidates |> count(Task, class_name, sign, name="Regions") |>
+  mutate(`Sequence class`=recode(class_name, negative="Negative class",
+                                 positive="Positive class")) |>
+  ggplot(aes(`Sequence class`, Regions, fill=sign)) +
+  geom_col(position="dodge") + facet_wrap(~Task) +
+  scale_fill_manual(values=sign_colors) + scale_y_continuous(labels=comma) +
+  labs(title="Balanced LS-GKM ablation panel",
+       subtitle="Candidate cap divided across sequence class and contribution sign",
+       x=NULL, y="Candidate regions", fill="Contribution sign")
+```
+
+# Motif prevalence across all recursive seqlets
+
+```{r all-seqlet-motifs, fig.height=8}
+top_prevalence <- seqlets |>
+  filter(!is.na(representative_gene), representative_gene != "") |>
+  count(Task, representative_gene, name="Regions") |>
+  group_by(Task) |> slice_max(Regions, n=20, with_ties=FALSE) |> ungroup() |>
+  mutate(label=paste(Task, representative_gene, sep=" — "))
+
+ggplot(top_prevalence, aes(Regions, reorder(label, Regions), fill=Task)) +
+  geom_col(width=.72, show.legend=FALSE) +
+  geom_text(aes(label=comma(Regions)), hjust=-.08, size=3) +
+  facet_wrap(~Task, scales="free_y", ncol=3) + scale_fill_manual(values=task_colors) +
+  scale_x_continuous(labels=comma, expand=expansion(mult=c(0, .22))) +
+  scale_y_discrete(labels=function(x) sub("^[^—]+ — ", "", x)) +
+  labs(title="Twenty most frequently matched HOCOMOCO clusters per task",
+       subtitle="All annotated recursive seqlets before ablation selection",
+       x="Annotated regions", y=NULL)
+```
+
+Prevalence is descriptive rather than causal evidence. A frequent motif may
+have a modest perturbation effect, while a rarer motif may exert a large effect.
+
+# Task-specific perturbation-supported motifs
+
+## EVN: enhancer versus genomic background
+
+```{r evn-effects, fig.height=15}
+top_motif_plot("EVN")
+```
+
+## SVN: silencer versus genomic background
+
+```{r svn-effects, fig.height=15}
+top_motif_plot("SVN")
+```
+
+## EVS: enhancer versus silencer
+
+```{r evs-effects, fig.height=15}
+top_motif_plot("EVS")
+```
+
+# Leading motif-level evidence
+
+```{r top-motif-table}
+motifs |> filter(n_important_regions > 0) |>
+  arrange(desc(n_important_regions), desc(abs(mean_ablation_delta)), .by_group=TRUE) |>
+  slice_head(n=15, by=Task) |>
+  transmute(Task, Motif=representative_gene, `Contribution sign`=sign,
+            Sites=n_sites, Sequences=n_sequences,
+            `Significant regions`=n_important_regions,
+            `Mean effect`=mean_ablation_delta,
+            `CI low`=bootstrap_ci_low, `CI high`=bootstrap_ci_high) |>
+  gt(groupname_col="Task") |>
+  tab_header(title="Leading HOCOMOCO clusters with ablation-supported regions",
+             subtitle="Effects are native minus dinucleotide-shuffled LS-GKM scores") |>
+  fmt_integer(columns=c(Sites, Sequences, `Significant regions`)) |>
+  fmt_number(columns=c(`Mean effect`, `CI low`, `CI high`), decimals=3)
+```
+
+# Descriptive comparison across tasks
+
+```{r cross-task-effects, fig.width=12, fig.height=7.2}
+recurring_genes <- motifs |>
+  filter(n_sites >= 2) |>
+  distinct(Task, representative_gene) |>
+  count(representative_gene, name="Tasks") |>
+  filter(Tasks >= 2) |>
+  pull(representative_gene)
+
+recurring_all <- motifs |>
+  filter(representative_gene %in% recurring_genes,
+         n_sites >= 2,
+         n_important_regions > 0) |>
+  group_by(Task, representative_gene, sign) |>
+  summarise(n_important_regions=sum(n_important_regions), .groups="drop")
+
+top_clusters <- recurring_all |>
+  group_by(representative_gene) |>
+  summarise(total=sum(n_important_regions), .groups="drop") |>
+  arrange(desc(total), representative_gene) |>
+  slice_head(n=15) |>
+  pull(representative_gene)
+
+cross_plot <- recurring_all |>
+  filter(representative_gene %in% top_clusters) |>
+  mutate(
+    signed_regions=if_else(sign == "negative", -n_important_regions,
+                           n_important_regions),
+    Task=factor(Task, levels=names(task_colors)),
+    representative_gene=factor(representative_gene, levels=rev(top_clusters))
+  )
+
+label_offset <- max(abs(cross_plot$signed_regions), na.rm=TRUE) * .035
+cross_plot <- cross_plot |>
+  mutate(label_y=signed_regions + if_else(
+    signed_regions >= 0, label_offset, -label_offset
+  ))
+
+ggplot(cross_plot, aes(representative_gene, signed_regions, fill=Task)) +
+  geom_hline(yintercept=0, color="grey35", linewidth=.5) +
+  geom_col(position=position_dodge(width=.82), width=.76) +
+  geom_text(aes(y=label_y, label=n_important_regions),
+            position=position_dodge(width=.82), size=3.1,
+            color="grey15", vjust=.5) +
+  scale_fill_manual(values=task_colors, drop=FALSE) +
+  scale_y_continuous(labels=function(x) comma(abs(x)),
+                     expand=expansion(mult=c(.12, .12))) +
+  coord_cartesian(clip="off") +
+  labs(title="Recurring motif clusters with significant ablation-supported regions",
+       subtitle=paste0(
+         "Top 15 by combined significant regions across tasks.\n",
+         "Positive-contribution counts extend above zero; negative-contribution counts extend below zero."
+       ),
+       x="Motif cluster", y="Number of significant regions", fill="Task") +
+  theme(axis.text.x=element_text(angle=45, hjust=1),
+        plot.margin=margin(10, 14, 10, 10))
+```
+
+A task can contribute bars in both directions for the same motif when it has
+significant positive- and negative-contribution regions. This is descriptive:
+the models solve different classification tasks, so raw effects are not directly
+interchangeable.
+
+# Reproducibility
+
+```{r provenance}
+tibble(
+  Item=c("Models", "Evaluation data", "Nucleotide explanation", "Region calling",
+         "Motif database", "Candidate panel", "Perturbation", "Controls",
+         "Region significance", "Motif uncertainty"),
+  Value=c("Final through-chrX LS-GKM models for EVN, SVN, and EVS",
+          "Complete held-out chr2 test sets",
+          "GkmExplain mode 0 observed-base contributions",
+          "Positive and negative variable-length recursive seqlets",
+          "HOCOMOCO v14 CORE clustered motifs; TOMTOM annotation",
+          "30,000 strongest regions balanced by class and contribution sign",
+          "20 local dinucleotide shuffles per candidate and control",
+          "Four equal-length class-matched non-seqlet windows per candidate",
+          "Empirical control p-values, BH q <= 0.05, effect above control 95th percentile",
+          "1,000 bootstrap replicates for motif mean-effect intervals")
+) |> gt() |> tab_header(title="Analysis provenance")
+```
+
+GkmExplain contributions are an additive decomposition of the LS-GKM decision
+function. The shared downstream annotation and ablation design supports
+qualitative comparison with AlphaGenome in motif identity, direction,
+prevalence, and perturbation support, but not in raw attribution magnitudes.

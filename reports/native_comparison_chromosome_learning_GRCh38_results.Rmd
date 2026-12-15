@@ -16,10 +16,17 @@ params:
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE,
                       fig.width=10, fig.height=7, dpi=120)
-suppressPackageStartupMessages({library(dplyr); library(ggplot2); library(gt); library(scales)})
+suppressPackageStartupMessages({
+  library(dplyr); library(ggplot2); library(gt); library(scales); library(tidyr)
+})
 source("reports/chromosome_learning_helpers.R")
 theme_set(theme_minimal(base_size=11) +
-          theme(panel.grid.minor=element_blank(), legend.position="bottom"))
+          theme(panel.grid.minor=element_blank(), legend.position="bottom",
+                axis.title=element_text(size=14),
+                axis.text=element_text(size=12),
+                strip.text=element_text(size=14),
+                legend.title=element_text(size=14),
+                legend.text=element_text(size=14)))
 task_colors <- c(EVN="#0072B2", SVN="#D55E00")
 ```
 
@@ -116,6 +123,69 @@ native_plot("auprc", "Native EVN and SVN average precision", "Average Precision"
 
 ```{r ranking}
 native_plot("ranking_error", "Native EVN and SVN AUROC ranking error", "1 - AUROC")
+```
+
+```{r real-ranking-error-summary, results='asis'}
+if (identical(params$negative_kind, "real")) {
+  ranking_summary <- x |>
+    filter(Split %in% c("Validation", "Test")) |>
+    arrange(Task, Model, Split, checkpoint_index) |>
+    group_by(Task, Model, Split) |>
+    summarise(
+      final_ranking_error=ranking_error[which.max(checkpoint_index)],
+      improvement=
+        (ranking_error[which.min(checkpoint_index)] -
+           ranking_error[which.max(checkpoint_index)]) /
+        ranking_error[which.min(checkpoint_index)],
+      .groups="drop"
+    ) |>
+    mutate(Split=as.character(Split)) |>
+    pivot_wider(
+      names_from=Split,
+      values_from=c(final_ranking_error, improvement),
+      names_glue="{Split}_{.value}"
+    ) |>
+    mutate(
+      Task=factor(Task, levels=c("EVN", "SVN")),
+      Model=factor(Model, levels=c("AlphaGenome", "LS-GKM"))
+    ) |>
+    arrange(Task, Model) |>
+    mutate(
+      Task=as.character(Task),
+      Task=if_else(duplicated(Task), "", Task)
+    )
+
+  ranking_table <- ranking_summary |>
+    gt() |>
+    cols_label(
+      Model="ML Model",
+      Validation_final_ranking_error="Final ranking error",
+      Validation_improvement="Improvement",
+      Test_final_ranking_error="Final ranking error",
+      Test_improvement="Improvement"
+    ) |>
+    tab_spanner(
+      label="Validation",
+      columns=c(Validation_final_ranking_error, Validation_improvement)
+    ) |>
+    tab_spanner(
+      label="Test",
+      columns=c(Test_final_ranking_error, Test_improvement)
+    ) |>
+    fmt_number(
+      columns=c(Validation_final_ranking_error, Test_final_ranking_error),
+      decimals=4
+    ) |>
+    fmt_percent(
+      columns=c(Validation_improvement, Test_improvement),
+      decimals=2
+    ) |>
+    cols_align(align="center", columns=everything()) |>
+    cols_align(align="left", columns=c(Task, Model))
+
+  cat("\n# Full-training ranking-error summary\n\n")
+  cat(gt::as_raw_html(ranking_table), "\n\n")
+}
 ```
 
 # Chromosome composition

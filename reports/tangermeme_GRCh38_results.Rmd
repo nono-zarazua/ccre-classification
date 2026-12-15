@@ -138,37 +138,78 @@ candidate_quota <- candidate_cap %/% 4
 
 qc <- bind_rows(lapply(names(analyses), function(task) {
   x <- analyses[[task]]
+  seqlet_count <- x$metadata$counts$all_seqlets
+  if (is.null(seqlet_count)) {
+    seqlet_count <- x$metadata$counts$screened_candidate_windows
+  }
   tibble(
     Task=task,
-    Classification=task_definitions[[task]],
-    `Test sequences`=x$metadata$dataset$n_sequences,
     AUROC=x$metadata$performance_on_sample$auroc,
-    `Average precision`=x$metadata$performance_on_sample$average_precision,
-    `Attribution method`=x$metadata$selected_attribution_method,
-    `DeepLIFT relative error`=x$audit$deeplift$relative_error,
-    `Candidates tested`=x$metadata$counts$tested_candidate_windows,
-    `Important regions`=x$metadata$counts$important_regions,
-    `ISM median correlation`=median(x$ism$pearson_position_correlation),
-    `ISM correlations below 0.5`=sum(x$ism$pearson_position_correlation < .5)
+    `Test sequences`=x$metadata$dataset$n_sequences,
+    `Attribution method`=recode(x$metadata$selected_attribution_method,
+                                saliency="Saliency"),
+    Seqlets=seqlet_count,
+    `Ablation candidates`=x$metadata$counts$tested_candidate_windows,
+    `Important regions`=x$metadata$counts$important_regions
   )
 }))
 
 top_motif_plot <- function(task, n=10) {
-  d <- motifs |>
+  base <- motifs |>
     filter(Task == task, n_sites >= 2) |>
+    mutate(
+      conservative_effect=case_when(
+        bootstrap_ci_low > 0 ~ bootstrap_ci_low,
+        bootstrap_ci_high < 0 ~ -bootstrap_ci_high,
+        TRUE ~ 0
+      )
+    )
+
+  significant <- base |>
     arrange(desc(n_important_regions), desc(abs(mean_ablation_delta))) |>
     slice_head(n=n) |>
-    mutate(label=paste0(representative_gene, " (", sign, ")"),
-           label=factor(label, levels=rev(unique(label))))
-  ggplot(d, aes(mean_ablation_delta, label, color=sign, size=n_sites)) +
+    mutate(`Ranking criterion`="Most significant regions")
+
+  largest <- base |>
+    arrange(desc(abs(mean_ablation_delta))) |>
+    slice_head(n=n) |>
+    mutate(`Ranking criterion`="Largest absolute mean effect")
+
+  conservative <- base |>
+    arrange(desc(conservative_effect), desc(abs(mean_ablation_delta))) |>
+    slice_head(n=n) |>
+    mutate(`Ranking criterion`="Largest effect with tightest uncertainty")
+
+  criterion_levels <- c(
+    "Most significant regions",
+    "Largest absolute mean effect",
+    "Largest effect with tightest uncertainty"
+  )
+
+  d <- bind_rows(significant, largest, conservative) |>
+    mutate(`Ranking criterion`=factor(`Ranking criterion`, levels=criterion_levels)) |>
+    group_by(`Ranking criterion`) |>
+    mutate(rank=row_number(),
+           label=paste0(representative_gene, " (", sign, ")"),
+           plot_label=paste(`Ranking criterion`, label, sep="|||")) |>
+    ungroup() |>
+    mutate(plot_label=factor(plot_label, levels=rev(unique(plot_label))))
+
+  ggplot(d, aes(mean_ablation_delta, plot_label, color=sign, size=n_sites)) +
     geom_errorbarh(aes(xmin=bootstrap_ci_low, xmax=bootstrap_ci_high),
                    height=.16, linewidth=.7) +
     geom_point(alpha=.9) +
+    geom_text(aes(label=comma(n_important_regions)),
+              color="grey15", size=3.2, vjust=-1.15,
+              show.legend=FALSE) +
     geom_vline(xintercept=0, color="grey35", linewidth=.5) +
+    facet_wrap(vars(`Ranking criterion`), ncol=1, scales="free_y") +
+    scale_y_discrete(labels=function(x) sub("^.*\\|\\|\\|", "", x)) +
     scale_color_manual(values=sign_colors) +
     scale_size_continuous(range=c(2.5, 7), breaks=pretty_breaks(4)) +
+    scale_x_continuous(expand=expansion(mult=c(.14, .14))) +
     labs(title=paste(task, "leading annotated motif clusters"),
-         subtitle="Ranked by significant regions and effect magnitude; intervals are bootstrap CIs",
+         subtitle="Top: most significant regions. Middle: largest effects. Bottom: largest 95% CI bound away from zero.",
          x="Mean native minus ablated logit", y=NULL,
          color="Attribution sign", size="Sites")
 }
@@ -195,28 +236,16 @@ annotations and do not establish transcription-factor occupancy in vivo.
 qc |>
   gt() |>
   tab_header(title="Analysis and attribution quality control") |>
-  fmt_integer(columns=c(`Test sequences`, `Candidates tested`, `Important regions`,
-                        `ISM correlations below 0.5`)) |>
-  fmt_number(columns=c(AUROC, `Average precision`, `DeepLIFT relative error`,
-                       `ISM median correlation`), decimals=3)
+  fmt_number(columns=AUROC, decimals=3) |>
+  fmt_integer(columns=c(`Test sequences`, Seqlets, `Ablation candidates`,
+                        `Important regions`)) |>
+  cols_align(align="center", columns=everything())
 ```
 
 DeepLIFT failed its summation-to-delta audit for all three AlphaGenome
 classifiers because the backbone contains operations without valid DeepLIFT
 rules. The workflow therefore selected saliency automatically. Prediction
 parity between the wrapped and native model was exact for every task.
-
-```{r ism, fig.height=4.8}
-ggplot(ism, aes(Task, pearson_position_correlation, color=Task)) +
-  geom_boxplot(width=.45, outlier.shape=NA, alpha=.12) +
-  geom_jitter(width=.12, height=0, alpha=.65, size=1.8) +
-  geom_hline(yintercept=.5, linetype="dashed", color="grey35") +
-  scale_color_manual(values=task_colors, guide="none") +
-  coord_cartesian(ylim=c(0, 1)) +
-  labs(title="Saliency agreement with in-silico mutagenesis",
-       subtitle="Pearson correlation across positions for 40 selected sequences per task",
-       x=NULL, y="Position-level correlation")
-```
 
 # Candidate design
 
@@ -279,19 +308,19 @@ among the strongest ablated sites.
 
 ## EVN: enhancer versus genomic background
 
-```{r evn-plot}
+```{r evn-plot, fig.height=15}
 top_motif_plot("EVN")
 ```
 
 ## SVN: silencer versus genomic background
 
-```{r svn-plot}
+```{r svn-plot, fig.height=15}
 top_motif_plot("SVN")
 ```
 
 ## EVS: enhancer versus silencer
 
-```{r evs-plot}
+```{r evs-plot, fig.height=15}
 top_motif_plot("EVS")
 ```
 
@@ -349,11 +378,11 @@ on their native held-out data. The comparison below is therefore descriptive:
 it highlights recurring motif clusters, while effect magnitudes should not be
 treated as directly calibrated between models.
 
-The bars summarize only the selected ablation panel, not every seqlet called
-across the test set. When a task contains both positive- and
-negative-attribution occurrences of the same motif, the plot retains the sign
-with more significant regions (then more sampled sites as a tie-breaker) so
-that each task contributes at most one bar per motif.
+The bars summarize only regions from the selected ablation panel that passed
+the region-level significance criteria, not every seqlet called across the
+test set. Positive-attribution significant regions extend above zero and
+negative-attribution significant regions extend below zero. A task can
+therefore contribute bars in both directions for the same motif.
 
 ```{r recurring-sites-plot, fig.width=12, fig.height=7}
 recurring_genes <- motifs |>
@@ -365,36 +394,37 @@ recurring_genes <- motifs |>
 
 recurring_all <- motifs |>
   filter(representative_gene %in% recurring_genes,
-         n_sites >= 2) |>
-  mutate(Motif=representative_gene)
+         n_sites >= 2,
+         n_important_regions > 0) |>
+  mutate(Motif=representative_gene) |>
+  group_by(Task, Motif, sign) |>
+  summarise(n_important_regions=sum(n_important_regions), .groups="drop")
 
 top_recurring_genes <- recurring_all |>
   group_by(Motif) |>
-  summarise(total_sites=sum(n_sites), .groups="drop") |>
-  arrange(desc(total_sites), Motif) |>
-  slice_head(n=20) |>
+  summarise(total_important_regions=sum(n_important_regions), .groups="drop") |>
+  arrange(desc(total_important_regions), Motif) |>
+  slice_head(n=15) |>
   pull(Motif)
 
 recurring_plot <- recurring_all |>
   filter(Motif %in% top_recurring_genes) |>
-  group_by(Task, Motif) |>
-  arrange(desc(n_important_regions), desc(n_sites),
-          desc(abs(mean_ablation_delta)), .by_group=TRUE) |>
-  slice_head(n=1) |>
-  ungroup() |>
   mutate(
     Task=factor(Task, levels=names(task_colors)),
     Motif=factor(Motif, levels=rev(top_recurring_genes)),
-    signed_sites=if_else(sign == "negative", -n_sites, n_sites)
+    signed_important_regions=if_else(
+      sign == "negative", -n_important_regions, n_important_regions
+    )
   )
 
 if (nrow(recurring_plot)) {
-  label_offset <- max(abs(recurring_plot$signed_sites), na.rm=TRUE) * .035
+  label_offset <- max(abs(recurring_plot$signed_important_regions), na.rm=TRUE) * .035
   recurring_plot <- recurring_plot |>
-    mutate(label_y=signed_sites + if_else(signed_sites >= 0,
-                                          label_offset, -label_offset))
+    mutate(label_y=signed_important_regions + if_else(
+      signed_important_regions >= 0, label_offset, -label_offset
+    ))
   ggplot(recurring_plot,
-         aes(Motif, signed_sites, fill=Task, group=Task)) +
+         aes(Motif, signed_important_regions, fill=Task, group=Task)) +
     geom_hline(yintercept=0, color="grey30", linewidth=.55) +
     geom_col(position=position_dodge(width=.82), width=.74) +
     geom_text(aes(y=label_y, label=n_important_regions),
@@ -405,12 +435,12 @@ if (nrow(recurring_plot)) {
                        expand=expansion(mult=c(.12, .12))) +
     coord_cartesian(clip="off") +
     labs(
-      title="Most frequently sampled recurring motif clusters",
+      title="Recurring motif clusters with significant ablation-supported regions",
       subtitle=paste0(
-        "Top 20 by combined sampled sites across tasks.\n",
-        "Negative-attribution sites extend below zero; labels count significant ablation-supported regions."
+        "Top 15 by combined significant regions across tasks.\n",
+        "Positive-attribution counts extend above zero; negative-attribution counts extend below zero."
       ),
-      x="Motif cluster", y="Number of sites", fill="Task"
+      x="Motif cluster", y="Number of significant regions", fill="Task"
     ) +
     theme(
       axis.text.x=element_text(angle=45, hjust=1),
@@ -449,21 +479,6 @@ if (nrow(enriched)) {
   cat("No motif cluster was class-enriched after multiple-testing correction.")
 }
 ```
-
-# Interpretation
-
-EVN and SVN provide the strongest basis for biological hypothesis generation
-because their held-out classification performance and saliency–ISM agreement
-are high. EVS can still reveal potentially interesting sequence features, but
-its more modest predictive performance makes those findings exploratory.
-
-Repeated motif families across tasks are candidates for shared regulatory
-grammar. Task-restricted clusters are candidates for task-specific mechanisms,
-but their apparent absence elsewhere is conditional on the strongest-region candidate
-design. Ablation estimates how editing a selected region changes the model
-prediction; the `important region` label additionally requires that effect to
-exceed matched controls after multiple-testing correction. Neither result
-establishes TF binding or causal regulation in cells.
 
 # Reproducibility
 

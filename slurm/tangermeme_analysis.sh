@@ -13,7 +13,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=24G
 #SBATCH --time=2-00:00:00
-#SBATCH --array=0-2%1
+#SBATCH --array=0-2%3
 set -euo pipefail
 
 echo "Job ${SLURM_JOB_ID}, task ${SLURM_ARRAY_TASK_ID}, node $(hostname), start $(date)"
@@ -83,6 +83,8 @@ done
   --tomtom-pvalue 0.05 \
   --n-jobs "${SLURM_CPUS_PER_TASK}" \
   --seqlet-selection "${seqlet_selection}" \
+  --recursive-control-shuffles 3 \
+  --recursive-target-fdr 0.10 \
   --candidate-window-size 21 \
   --candidate-fraction 0.02 \
   --max-candidates-per-sign 3 \

@@ -128,10 +128,6 @@ def main() -> None:
             else column,
         )
         selected = eligible.head(args.top_per_task)
-        enriched = eligible.loc[eligible["enriched_cluster"].astype(str).str.lower().isin(("true", "1"))]
-        selected = pd.concat([selected, enriched]).drop_duplicates(
-            ["motif", "sign"], keep="first"
-        )
 
         for rank, row in enumerate(selected.itertuples(index=False), start=1):
             motif_name = str(row.motif)

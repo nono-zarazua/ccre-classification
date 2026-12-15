@@ -1,0 +1,450 @@
+---
+title: "`r params$display_name` FIMO-attribution analysis"
+subtitle: "HOCOMOCO motif hits and their model attribution | held-out chr2 | real sequences"
+params:
+  architecture: "alphagenome"
+  display_name: "AlphaGenome"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    theme: cosmo
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE,
+                      fig.width=11, fig.height=8, dpi=150)
+suppressPackageStartupMessages({
+  library(dplyr); library(ggplot2); library(gt); library(jsonlite)
+  library(scales); library(tidyr); library(data.table); library(rarefun)
+})
+theme_set(
+  theme_minimal(base_size=13) +
+    theme(
+      panel.grid.minor=element_blank(),
+      legend.position="bottom",
+      strip.text=element_text(size=16, face="bold"),
+      axis.title=element_text(size=15),
+      axis.text=element_text(size=13),
+      plot.title=element_text(size=18),
+      plot.subtitle=element_text(size=14)
+    )
+)
+
+task_labels <- c(evn="EVN", svn="SVN", evs="EVS")
+task_colors <- c(EVN="#0072B2", SVN="#D55E00", EVS="#009E73")
+sign_colors <- c(negative="#7B3294", positive="#008837")
+minimum_tail_hits <- 10L
+as_logical <- function(x) x %in% c(TRUE, "True", "TRUE", 1, "1")
+
+summarize_kneedle_hits <- function(hit_path, task_label) {
+  hits <- data.table::fread(
+    cmd=paste("gzip -dc", shQuote(hit_path)),
+    select=c("motif_name", "q-value", "attribution"),
+    showProgress=FALSE
+  )
+  setnames(hits, "q-value", "q_value")
+  if (any(!is.finite(hits$q_value)) || any(hits$q_value > 0.05 + 1e-12)) {
+    stop(task_label, " contains invalid or insufficiently filtered FIMO q-values")
+  }
+  if (any(!is.finite(hits$attribution))) {
+    stop(task_label, " contains non-finite attribution values")
+  }
+
+  total_hits <- nrow(hits)
+  total_by_motif <- hits[, .(total_fimo_hit_count=.N), by=motif_name]
+  threshold_rows <- list()
+  cluster_rows <- list()
+
+  for (sign_name in c("positive", "negative")) {
+    sign_hits <- if (sign_name == "positive") {
+      hits[attribution > 0]
+    } else {
+      hits[attribution < 0]
+    }
+    signed <- sign_hits$attribution
+    sign_total_by_motif <- sign_hits[, .(
+      sign_specific_fimo_hit_count=.N
+    ), by=motif_name]
+    magnitude <- abs(signed)
+    if (length(magnitude) < 3L) stop(task_label, " lacks enough ", sign_name, " hits")
+
+    # Construct a deterministic empirical-quantile curve from the complete
+    # sign-specific distribution. Every hit contributes to these quantiles;
+    # this is independent of the 50,000-point plotting reduction.
+    n_kneedle_points <- min(10001L, length(magnitude))
+    probabilities <- seq(0, 1, length.out=n_kneedle_points)
+    kneedle_y <- as.numeric(quantile(
+      magnitude, probs=probabilities, names=FALSE, type=7
+    ))
+    kneedle_x <- 1 + probabilities * (length(magnitude) - 1)
+
+    knee <- rarefun::kneedle(
+      kneedle_x, kneedle_y,
+      decreasing=FALSE, concave=FALSE, sensitivity=1
+    )
+    if (length(knee) != 2L || any(!is.finite(knee))) {
+      stop("Kneedle did not find a stable ", sign_name, " knee for ", task_label)
+    }
+    threshold_magnitude <- unname(knee[[2]])
+    threshold <- if (sign_name == "positive") {
+      threshold_magnitude
+    } else {
+      -threshold_magnitude
+    }
+    selected <- if (sign_name == "positive") {
+      hits[attribution >= threshold]
+    } else {
+      hits[attribution <= threshold]
+    }
+    selected_count <- nrow(selected)
+    curve_rank <- if (sign_name == "positive") {
+      total_hits - selected_count + 1L
+    } else {
+      selected_count
+    }
+
+    threshold_rows[[sign_name]] <- tibble(
+      Task=task_label,
+      attribution_sign=sign_name,
+      knee_rank_within_sign=as.integer(round(knee[[1]])),
+      curve_rank=curve_rank,
+      attribution_threshold=threshold,
+      sign_specific_hit_count=length(signed),
+      selected_hit_count=selected_count,
+      selected_hit_fraction=selected_count / length(signed),
+      kneedle_curve_points=n_kneedle_points,
+      kneedle_sensitivity=1,
+      fimo_bh_qvalue_threshold=0.05
+    )
+
+    cluster <- selected[, .(
+      median_tail_attribution=median(attribution),
+      q1_tail_attribution=quantile(attribution, 0.25, names=FALSE),
+      q3_tail_attribution=quantile(attribution, 0.75, names=FALSE),
+      iqr_tail_attribution=IQR(attribution),
+      maximum_tail_attribution=if (sign_name == "positive") max(attribution) else min(attribution),
+      tail_hit_count=.N,
+      median_hit_bh_qvalue=median(q_value),
+      maximum_hit_bh_qvalue=max(q_value)
+    ), by=motif_name]
+    cluster <- merge(cluster, total_by_motif, by="motif_name", all.x=TRUE)
+    cluster <- merge(cluster, sign_total_by_motif, by="motif_name", all.x=TRUE)
+    cluster[, `:=`(
+      Task=task_label,
+      attribution_sign=sign_name,
+      attribution_threshold=threshold,
+      selected_tail_hit_fraction=tail_hit_count / selected_count,
+      sign_specific_fimo_hit_fraction=sign_specific_fimo_hit_count / nrow(sign_hits),
+      all_fimo_hit_fraction=total_fimo_hit_count / total_hits,
+      passes_minimum_tail_hits=tail_hit_count >= minimum_tail_hits,
+      fimo_bh_qvalue_threshold=0.05
+    )]
+    cluster[, tail_representation_ratio :=
+      selected_tail_hit_fraction / sign_specific_fimo_hit_fraction]
+    cluster[, passes_tail_filter :=
+      passes_minimum_tail_hits & tail_representation_ratio > 1]
+    setnames(cluster, "motif_name", "motif_cluster")
+    cluster_rows[[sign_name]] <- as_tibble(cluster)
+  }
+
+  rm(hits); gc(verbose=FALSE)
+  list(
+    thresholds=bind_rows(threshold_rows),
+    clusters=bind_rows(cluster_rows)
+  )
+}
+
+read_task <- function(task) {
+  root <- file.path("results", task, "GRCh38", params$architecture, "real",
+                    "motif_enrichment", "through_chrX")
+  required <- c("metadata.json", "manifest.tsv",
+                "fimo_attribution_hits.tsv.gz",
+                "fimo_attribution_curve.tsv",
+                "motif_sequence_enrichment.tsv",
+                "motif_attribution_enrichment.tsv",
+                "control_attribution_thresholds.tsv")
+  missing <- required[!file.exists(file.path(root, required))]
+  if (length(missing)) stop(task, " is missing: ", paste(missing, collapse=", "))
+  label <- unname(task_labels[[task]])
+  kneedle <- summarize_kneedle_hits(
+    file.path(root, "fimo_attribution_hits.tsv.gz"), label
+  )
+  list(
+    metadata=read_json(file.path(root, "metadata.json"), simplifyVector=TRUE),
+    manifest=read.delim(file.path(root, "manifest.tsv"), check.names=FALSE),
+    curve=read.delim(file.path(root, "fimo_attribution_curve.tsv"),
+                     check.names=FALSE) |> mutate(Task=.env$label),
+    sequence=read.delim(file.path(root, "motif_sequence_enrichment.tsv"),
+                        check.names=FALSE) |>
+      mutate(Task=.env$label, significant=as_logical(significant)),
+    attribution=read.delim(file.path(root, "motif_attribution_enrichment.tsv"),
+                           check.names=FALSE) |>
+      mutate(Task=.env$label,
+             thresholded_significant=as_logical(thresholded_significant),
+             continuous_significant=as_logical(continuous_significant)),
+    thresholds=read.delim(file.path(root, "control_attribution_thresholds.tsv"),
+                          check.names=FALSE) |> mutate(Task=.env$label),
+    kneedle_thresholds=kneedle$thresholds,
+    kneedle_clusters=kneedle$clusters
+  )
+}
+
+analyses <- setNames(lapply(names(task_labels), read_task), unname(task_labels))
+sequence_enrichment <- bind_rows(lapply(analyses, `[[`, "sequence"))
+attribution_enrichment <- bind_rows(lapply(analyses, `[[`, "attribution"))
+attribution_curves <- bind_rows(lapply(analyses, `[[`, "curve"))
+thresholds <- bind_rows(lapply(analyses, `[[`, "thresholds"))
+kneedle_thresholds <- bind_rows(lapply(analyses, `[[`, "kneedle_thresholds")) |>
+  mutate(architecture=params$architecture, .before=1)
+kneedle_clusters <- bind_rows(lapply(analyses, `[[`, "kneedle_clusters")) |>
+  mutate(architecture=params$architecture, .before=1)
+
+dir.create("reports/tables", recursive=TRUE, showWarnings=FALSE)
+write.table(
+  kneedle_thresholds,
+  file=file.path(
+    "reports/tables",
+    paste0(params$architecture, "_fimo_attribution_kneedle_thresholds_GRCh38.tsv")
+  ),
+  sep="\t", row.names=FALSE, quote=FALSE
+)
+write.table(
+  kneedle_clusters,
+  file=file.path(
+    "reports/tables",
+    paste0(params$architecture, "_fimo_attribution_kneedle_clusters_GRCh38.tsv")
+  ),
+  sep="\t", row.names=FALSE, quote=FALSE
+)
+
+qc <- bind_rows(lapply(names(analyses), function(task) {
+  x <- analyses[[task]]$metadata
+  tibble(
+    Task=task,
+    `Test sequences`=x$counts$test_sequences,
+    `Valid FIMO hits`=x$counts$fimo_hits,
+    `Attribution method`=if (params$architecture == "alphagenome")
+      "Saliency" else "GKMExplain contribution",
+    `Curve points`=nrow(analyses[[task]]$curve)
+  )
+}))
+
+class_sizes <- bind_rows(lapply(names(analyses), function(task) {
+  manifest <- analyses[[task]]$manifest
+  tibble(Task=task,
+         n_positive=sum(manifest$label == 1),
+         n_negative=sum(manifest$label == 0))
+}))
+
+sequence_enrichment <- sequence_enrichment |>
+  left_join(class_sizes, by="Task") |>
+  mutate(
+    corrected_log2_or=log2(
+      ((positive_sequences + .5) / (n_positive - positive_sequences + .5)) /
+      ((negative_sequences + .5) / (n_negative - negative_sequences + .5))
+    ),
+    enriched_class=if_else(corrected_log2_or >= 0, "Positive class", "Negative class")
+  )
+
+attribution_enrichment <- attribution_enrichment |>
+  left_join(class_sizes, by="Task") |>
+  mutate(
+    corrected_log2_or=log2(
+      ((positive_passing_sequences + .5) /
+         (n_positive - positive_passing_sequences + .5)) /
+      ((negative_passing_sequences + .5) /
+         (n_negative - negative_passing_sequences + .5))
+    ),
+    total_passing_sequences=positive_passing_sequences + negative_passing_sequences
+  )
+
+top_effect_plot <- function(data, effect, significant, title, n=20,
+                            color="attribution_sign", size=NULL) {
+  effect <- rlang::ensym(effect); significant <- rlang::ensym(significant)
+  color <- rlang::ensym(color)
+  d <- data |>
+    filter(!!significant) |>
+    group_by(Task) |>
+    arrange(desc(abs(!!effect)), .by_group=TRUE) |>
+    slice_head(n=n) |>
+    mutate(rank=row_number(), label=paste(Task, representative_gene, sep="|||")) |>
+    ungroup() |>
+    mutate(label=factor(label, levels=rev(unique(label))))
+  mapping <- aes(x=!!effect, y=label, color=!!color)
+  if (!is.null(size)) mapping$size <- rlang::ensym(size)
+  ggplot(d, mapping) +
+    geom_vline(xintercept=0, color="grey40", linewidth=.5) +
+    geom_point(alpha=.86) +
+    facet_wrap(~Task, scales="free_y", ncol=3) +
+    scale_y_discrete(labels=function(x) sub("^.*\\|\\|\\|", "", x)) +
+    labs(title=title, x=NULL, y=NULL,
+         color=if (rlang::as_string(color) == "attribution_sign") "Attribution sign" else "Enriched class")
+}
+
+select_tail_clusters <- function(task_name, sign_name, n=5) {
+  selected <- kneedle_clusters |>
+    filter(
+      .data$Task == .env$task_name,
+      .data$attribution_sign == .env$sign_name,
+      .data$passes_tail_filter
+    )
+
+  if (sign_name == "positive") {
+    selected |> slice_max(median_tail_attribution, n=n, with_ties=FALSE)
+  } else {
+    selected |> slice_min(median_tail_attribution, n=n, with_ties=FALSE)
+  }
+}
+
+format_tail_table <- function(data, title) {
+  data |>
+    transmute(
+      `Motif cluster`=motif_cluster,
+      `Median attribution`=median_tail_attribution,
+      `Maximum attribution`=maximum_tail_attribution,
+      `Kneedle-tail hits`=tail_hit_count,
+      `Same-sign FIMO hits`=sign_specific_fimo_hit_count,
+      `Share of selected tail`=selected_tail_hit_fraction,
+      `Share of same-sign hits`=sign_specific_fimo_hit_fraction,
+      `Tail representation`=tail_representation_ratio,
+      `Total FIMO hits`=total_fimo_hit_count
+    ) |>
+    gt() |>
+    tab_header(title=title) |>
+    fmt_number(
+      columns=c(`Median attribution`, `Maximum attribution`),
+      decimals=3
+    ) |>
+    fmt_integer(columns=c(`Kneedle-tail hits`, `Same-sign FIMO hits`,
+                          `Total FIMO hits`)) |>
+    fmt_percent(columns=c(`Share of selected tail`, `Share of same-sign hits`),
+                decimals=2) |>
+    fmt_number(columns=`Tail representation`, decimals=2, suffix="x") |>
+    cols_align(align="center", columns=everything()) |>
+    cols_align(align="left", columns=`Motif cluster`) |>
+    tab_options(table.font.size=px(14), table.width=pct(100))
+}
+```
+
+# Scope
+
+This report follows the FIMO annotation workflow in the Tangermeme tutorial.
+All 648 clustered HOCOMOCO v14 CORE motifs are scanned across the complete
+held-out chr2 test set with official MEME FIMO at \(q\leq0.05\). FIMO
+calculates these Benjamini--Hochberg-based q-values independently for each
+motif across its scanned sequence positions. Matches overlapping
+centered padding or unknown bases are removed. For every remaining match, the
+per-nucleotide model attribution is summed from the start to the end of the
+FIMO interval.
+
+The resulting compressed hit-level table is
+`fimo_attribution_hits.tsv.gz`. Each row is one motif occurrence and contains
+its motif identity, sequence, coordinates, strand, FIMO score, p-value,
+q-value, and summed attribution. The FIMO q-value threshold defines candidate motif matches; this
+report does **not** rank motifs by hit frequency, sequence prevalence, FIMO
+score, p-value, or q-value. Its present purpose is to inspect the model attribution
+carried by those matches.
+
+# Quality control
+
+```{r qc-table}
+qc |>
+  gt() |>
+  tab_header(title="FIMO-attribution data used in this report") |>
+  fmt_integer(columns=c(`Test sequences`, `Valid FIMO hits`, `Curve points`)) |>
+  cols_align(align="center", columns=everything()) |>
+  tab_options(table.font.size=px(14), table.width=pct(100))
+```
+
+The full compressed table retains every valid hit. To keep the report small,
+the plotted curve retains at most 50,000 evenly spaced ranks from the complete
+sorted distribution for each task. This is a plotting reduction only: it does
+not filter hits by attribution and does not change the distribution's order or
+endpoints. Kneedle thresholds are calculated separately from **every hit in the
+complete compressed table**, not from these plotting points.
+
+# Attribution score per FIMO hit
+
+Following the Tangermeme annotations tutorial, motif hits are sorted by their
+summed attribution and plotted in ascending order. Every point therefore
+represents a rank in the hit distribution, rather than a genomic coordinate or
+a distinct motif. Negative values are motif occurrences whose nucleotides
+contribute against the positive-class score; positive values contribute toward
+it. Values farther from zero have larger attribution magnitude.
+
+```{r sorted-attribution, fig.height=10}
+ggplot(attribution_curves,
+       aes(x=rank, y=attribution, color=Task, group=Task)) +
+  geom_hline(yintercept=0, color="grey40", linewidth=.45) +
+  geom_hline(
+    data=kneedle_thresholds,
+    aes(yintercept=attribution_threshold),
+    color="black", linewidth=.55, linetype="dashed", inherit.aes=FALSE
+  ) +
+  geom_vline(
+    data=kneedle_thresholds,
+    aes(xintercept=curve_rank),
+    color="black", linewidth=.45, linetype="dotted", inherit.aes=FALSE
+  ) +
+  geom_line(linewidth=.7) +
+  facet_wrap(~Task, ncol=1, scales="fixed") +
+  scale_color_manual(values=task_colors, guide="none") +
+  scale_x_continuous(labels=label_comma()) +
+  labs(
+    title="Attribution score per FIMO hit",
+    x="Hit rank (sorted by attribution)",
+    y="Attribution sum"
+  )
+```
+
+This overview shows the complete attribution range and whether most motif hits
+are near zero or whether substantial positive and negative tails are present.
+It deliberately does not yet identify which motif clusters form those tails;
+that will be the next analysis built from the same hit-level table.
+
+# Motif clusters in the Kneedle-defined attribution tails
+
+Positive and negative hits are selected and displayed separately within each
+task. A deterministic 10,001-point empirical-quantile curve is calculated from
+each **complete** positive and negative attribution-magnitude distribution, and
+`rarefun::kneedle()` is applied with an increasing convex curve and sensitivity
+1. Thus every hit contributes to threshold estimation; these are not the
+50,000 plotting points. The detected attribution value defines the beginning of
+each tail. Positive motifs are ranked by decreasing median attribution;
+negative motifs are ranked by increasing median attribution, placing the most
+negative median first. After the tails have been defined, motif clusters must
+have at least **10 hits in the corresponding Kneedle tail** to enter the ranked
+tables. They must also be more prevalent within that tail than among all FIMO
+hits with the same attribution sign, corresponding to a tail-representation
+ratio greater than 1. This ratio is the cluster's share of the selected tail
+divided by its share of all same-sign hits. These filters do not alter the
+Kneedle thresholds or remove hits from the underlying hit-level data. Among
+eligible clusters, the five with the strongest median attribution are shown
+for each sign.
+
+Every hit entering these summaries first passed the FIMO
+Benjamini--Hochberg q-value threshold of \(q\leq0.05\), calculated independently
+for each motif across its scanned sequence positions. The q-value remains a
+property of an individual FIMO hit, so no single q-value is assigned to an
+aggregated motif-cluster row and q-values are therefore not displayed in these
+cluster summaries.
+
+```{r tail-cluster-tables, results='asis'}
+for (task_name in unname(task_labels)) {
+  cat("\n## ", task_name, "\n\n", sep="")
+
+  positive <- format_tail_table(
+    select_tail_clusters(task_name, "positive"),
+    paste(task_name, "positive-attribution motif clusters")
+  )
+  cat(gt::as_raw_html(positive), "\n\n")
+
+  negative <- format_tail_table(
+    select_tail_clusters(task_name, "negative"),
+    paste(task_name, "negative-attribution motif clusters")
+  )
+  cat(gt::as_raw_html(negative), "\n\n")
+}
+```

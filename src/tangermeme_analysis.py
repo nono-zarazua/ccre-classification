@@ -153,6 +153,21 @@ def parse_args() -> argparse.Namespace:
         ),
     )
     parser.add_argument("--recursive-threshold", type=float, default=0.01)
+    parser.add_argument(
+        "--recursive-control-shuffles",
+        type=int,
+        default=3,
+        help=(
+            "Dinucleotide-shuffled sequence panels attributed as a null for "
+            "recursive-seqlet FDR calibration."
+        ),
+    )
+    parser.add_argument(
+        "--recursive-target-fdr",
+        type=float,
+        default=0.1,
+        help="Target seqlet-level FDR estimated from shuffled attribution controls.",
+    )
     parser.add_argument("--recursive-min-length", type=int, default=4)
     parser.add_argument("--recursive-max-length", type=int, default=25)
     parser.add_argument("--recursive-flank", type=int, default=0)
@@ -207,7 +222,8 @@ def validate_args(args: argparse.Namespace) -> None:
         "n_per_class", "batch_size", "n_shuffles", "audit_sequences",
         "audit_shuffles", "n_jobs", "candidate_window_size",
         "max_candidates_per_sign",
-        "recursive_min_length", "recursive_max_length", "modisco_window_size",
+        "recursive_control_shuffles", "recursive_min_length",
+        "recursive_max_length", "modisco_window_size",
         "controls_per_candidate", "ablation_shuffles", "ablation_site_batch",
         "bootstrap_replicates", "n_ism_sequences",
         "ism_batch_size", "n_logo_sequences",
@@ -226,7 +242,8 @@ def validate_args(args: argparse.Namespace) -> None:
         raise ValueError("--recursive-threshold must be in (0, 1]")
     for name in (
         "candidate_fraction", "min_known_fraction", "region_fdr",
-        "control_quantile", "motif_fdr", "modisco_target_fdr",
+        "control_quantile", "motif_fdr", "recursive_target_fdr",
+        "modisco_target_fdr",
         "modisco_min_passing_fraction", "modisco_max_passing_fraction",
     ):
         if not 0 < getattr(args, name) <= 1:
@@ -573,6 +590,44 @@ def attribute_sequences(
     return attr.cpu(), None, captured
 
 
+def shuffled_attribution_controls(
+    model: nn.Module,
+    X: torch.Tensor,
+    method: str,
+    args: argparse.Namespace,
+    device: torch.device,
+) -> tuple[torch.Tensor, list[str]]:
+    """Attribute composition-preserving null sequences for seqlet calibration.
+
+    Each shuffled panel is reduced immediately from (N, 4, L) attributions to
+    (N, L) projected scores. This avoids retaining several full attribution
+    tensors while still giving recursive_seqlets independent null panels.
+    """
+    controls: list[torch.Tensor] = []
+    captured: list[str] = []
+    for shuffle_index in range(args.recursive_control_shuffles):
+        shuffled = dinucleotide_shuffle(
+            X,
+            n=1,
+            random_state=args.seed + 10_000 + shuffle_index,
+            allow_N=True,
+            n_jobs=args.n_jobs,
+        )[:, 0]
+        control_attr, _, warnings_ = attribute_sequences(
+            model,
+            shuffled,
+            method,
+            args,
+            device,
+            args.seed + 20_000 + shuffle_index,
+        )
+        controls.append(control_attr.sum(dim=1))
+        captured.extend(warnings_)
+        del shuffled, control_attr
+        torch.cuda.empty_cache()
+    return torch.cat(controls, dim=0), captured
+
+
 def intervals_overlap(start: int, end: int, intervals: list[tuple[int, int]]) -> bool:
     return any(start < other_end and other_start < end for other_start, other_end in intervals)
 
@@ -704,18 +759,32 @@ def _normalize_seqlet_candidates(
 def select_recursive_candidates(
     X: torch.Tensor,
     attribution_scores: torch.Tensor,
+    control_scores: torch.Tensor,
     args: argparse.Namespace,
-) -> pd.DataFrame:
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Call positive and negative recursive seqlets and resolve sign overlaps."""
     kwargs = {
-        "threshold": args.recursive_threshold,
         "min_seqlet_len": args.recursive_min_length,
         "max_seqlet_len": args.recursive_max_length,
         "additional_flanks": args.recursive_flank,
+        "target_fdr": args.recursive_target_fdr,
+        "return_fdr": True,
     }
-    positive = recursive_seqlets(attribution_scores, **kwargs).copy()
-    negative = recursive_seqlets(-attribution_scores, **kwargs).copy()
+    positive, positive_fdr = recursive_seqlets(
+        attribution_scores, X_control=control_scores, **kwargs
+    )
+    negative, negative_fdr = recursive_seqlets(
+        -attribution_scores, X_control=-control_scores, **kwargs
+    )
+    positive = positive.copy()
+    negative = negative.copy()
     negative["attribution"] = -negative["attribution"]
+
+    positive_fdr = positive_fdr.copy()
+    negative_fdr = negative_fdr.copy()
+    positive_fdr.insert(0, "sign", "positive")
+    negative_fdr.insert(0, "sign", "negative")
+    fdr_audit = pd.concat((positive_fdr, negative_fdr), ignore_index=True, sort=False)
 
     # Tangermeme recommends dropping negative calls overlapping positive calls.
     positive_intervals = {
@@ -731,7 +800,10 @@ def select_recursive_candidates(
     ]
     negative = negative.loc[keep_negative]
     candidates = pd.concat((positive, negative), ignore_index=True, sort=False)
-    return _normalize_seqlet_candidates(X, candidates, args.min_known_fraction)
+    return (
+        _normalize_seqlet_candidates(X, candidates, args.min_known_fraction),
+        fdr_audit,
+    )
 
 
 def select_modisco_candidates(
@@ -756,11 +828,17 @@ def select_candidates(
     attribution_scores: torch.Tensor,
     manifest: pd.DataFrame,
     args: argparse.Namespace,
-) -> pd.DataFrame:
+    control_scores: torch.Tensor | None = None,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    fdr_audit = pd.DataFrame()
     if args.seqlet_selection == "fixed":
         candidates = select_fixed_candidates(X, attribution_scores, manifest, args)
     elif args.seqlet_selection == "recursive":
-        candidates = select_recursive_candidates(X, attribution_scores, args)
+        if control_scores is None:
+            raise ValueError("Recursive seqlets require shuffled attribution controls")
+        candidates, fdr_audit = select_recursive_candidates(
+            X, attribution_scores, control_scores, args
+        )
     else:
         candidates = select_modisco_candidates(X, attribution_scores, args)
     if candidates.empty:
@@ -768,7 +846,7 @@ def select_candidates(
     if "screen_candidate_id" in candidates:
         candidates = candidates.drop(columns="screen_candidate_id")
     candidates.insert(0, "screen_candidate_id", np.arange(len(candidates), dtype=int))
-    return candidates
+    return candidates, fdr_audit
 
 
 def select_matched_controls(
@@ -1557,8 +1635,21 @@ def main() -> None:
             torch.save(references, work / "references.pt")
 
         attribution_scores = attribution.sum(dim=1)
-        screened_candidates = select_candidates(
-            X, attribution_scores, manifest, args
+        control_scores = None
+        control_attribution_warnings: list[str] = []
+        if args.seqlet_selection == "recursive":
+            control_scores, control_attribution_warnings = shuffled_attribution_controls(
+                model, X, method, args, device
+            )
+        n_seqlet_control_sequences = (
+            int(len(control_scores)) if control_scores is not None else 0
+        )
+        screened_candidates, seqlet_fdr_audit = select_candidates(
+            X, attribution_scores, manifest, args, control_scores=control_scores
+        )
+        del control_scores
+        seqlet_fdr_audit.to_csv(
+            work / "recursive_seqlet_fdr.tsv", sep="\t", index=False
         )
         motif_names = list(read_meme(str(args.motif_meme)).keys())
         cluster_metadata = read_cluster_metadata(args.motif_metadata)
@@ -1746,9 +1837,11 @@ def main() -> None:
                 "ablation_replicates": len(ablation_replicates),
                 "ism_sequences": len(ism_indices),
                 "attribution_logos": len(logo_manifest),
+                "shuffled_control_sequences": n_seqlet_control_sequences,
             },
             "warnings": {
                 "attribution": attribution_warnings,
+                "control_attribution": control_attribution_warnings,
             },
             "software": {
                 "python": sys.version,
