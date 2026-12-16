@@ -33,6 +33,7 @@ theme_set(
 )
 
 task_labels <- c(evn="EVN", svn="SVN", evs="EVS")
+task_levels <- unname(task_labels)
 task_colors <- c(EVN="#0072B2", SVN="#D55E00", EVS="#009E73")
 sign_colors <- c(negative="#7B3294", positive="#008837")
 minimum_tail_hits <- 10L
@@ -194,10 +195,15 @@ read_task <- function(task) {
 analyses <- setNames(lapply(names(task_labels), read_task), unname(task_labels))
 sequence_enrichment <- bind_rows(lapply(analyses, `[[`, "sequence"))
 attribution_enrichment <- bind_rows(lapply(analyses, `[[`, "attribution"))
-attribution_curves <- bind_rows(lapply(analyses, `[[`, "curve"))
+attribution_curves <- bind_rows(lapply(analyses, `[[`, "curve")) |>
+  mutate(Task=factor(Task, levels=task_levels))
 thresholds <- bind_rows(lapply(analyses, `[[`, "thresholds"))
 kneedle_thresholds <- bind_rows(lapply(analyses, `[[`, "kneedle_thresholds")) |>
-  mutate(architecture=params$architecture, .before=1)
+  mutate(
+    architecture=params$architecture,
+    Task=factor(Task, levels=task_levels),
+    .before=1
+  )
 kneedle_clusters <- bind_rows(lapply(analyses, `[[`, "kneedle_clusters")) |>
   mutate(architecture=params$architecture, .before=1)
 
@@ -365,11 +371,11 @@ not filter hits by attribution and does not change the distribution's order or
 endpoints. Kneedle thresholds are calculated separately from **every hit in the
 complete compressed table**, not from these plotting points.
 
-# Attribution score per FIMO hit
+# Attribution score per FIMO match
 
-Following the Tangermeme annotations tutorial, motif hits are sorted by their
+Following the Tangermeme annotations tutorial, motif matches are sorted by their
 summed attribution and plotted in ascending order. Every point therefore
-represents a rank in the hit distribution, rather than a genomic coordinate or
+represents a rank in the match distribution, rather than a genomic coordinate or
 a distinct motif. Negative values are motif occurrences whose nucleotides
 contribute against the positive-class score; positive values contribute toward
 it. Values farther from zero have larger attribution magnitude.
@@ -393,16 +399,17 @@ ggplot(attribution_curves,
   scale_color_manual(values=task_colors, guide="none") +
   scale_x_continuous(labels=label_comma()) +
   labs(
-    title="Attribution score per FIMO hit",
-    x="Hit rank (sorted by attribution)",
+    title=paste(params$display_name, "attribution score per FIMO match"),
+    x="Match rank (sorted by attribution)",
     y="Attribution sum"
-  )
+  ) +
+  theme(plot.title=element_text(hjust=.5))
 ```
 
-This overview shows the complete attribution range and whether most motif hits
+This overview shows the complete attribution range and whether most motif matches
 are near zero or whether substantial positive and negative tails are present.
 It deliberately does not yet identify which motif clusters form those tails;
-that will be the next analysis built from the same hit-level table.
+that will be the next analysis built from the same match-level table.
 
 # Motif clusters in the Kneedle-defined attribution tails
 

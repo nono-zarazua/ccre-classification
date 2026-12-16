@@ -86,7 +86,8 @@ native_plot <- function(metric, title, label) {
     coord_cartesian(ylim=metric_limits(limits_data)) +
     labs(title=title, x="Training endpoint chromosome", y=label,
          color="Native task",
-         caption=if (has_full_model) "Star: full cleaned-EVN AlphaGenome model" else NULL)
+         caption=if (has_full_model) "Star: full cleaned-EVN AlphaGenome model" else NULL) +
+    theme(plot.title=element_text(hjust=.5))
   if (has_full_model) {
     p <- p + geom_point(data=full_metrics,
                         aes(x=n_training_total, y=.data[[metric]], color=Task),
@@ -122,7 +123,9 @@ native_plot("auprc", "Native EVN and SVN average precision", "Average Precision"
 # AUROC ranking-error curves
 
 ```{r ranking}
-native_plot("ranking_error", "Native EVN and SVN AUROC ranking error", "1 - AUROC")
+native_plot("ranking_error",
+            "EVN and SVN ranking errors for real, genomic backgrounds",
+            "1 - AUROC")
 ```
 
 ```{r real-ranking-error-summary, results='asis'}
@@ -194,7 +197,11 @@ if (identical(params$negative_kind, "real")) {
 composition <- chromosome_composition(x |>
   transmute(Group=Task, Split, checkpoint_index, endpoint_chromosome,
             n_training_total, n_evaluation_total))
-chromosome_composition_plot(composition, palette=task_colors)
+chromosome_composition_plot(
+  composition,
+  title="Native EVN and SVN chromosome composition",
+  palette=task_colors
+)
 ```
 
 # Full-training comparison

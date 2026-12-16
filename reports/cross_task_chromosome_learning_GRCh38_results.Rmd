@@ -56,7 +56,8 @@ cross_plot <- function(metric,title,label) {
     chromosome_x_theme() +
     coord_cartesian(ylim=metric_limits(x[[metric]])) +
     labs(title=title,x="Training endpoint chromosome",y=label,
-         color="Evaluation data",linetype="Mode")
+         color="Evaluation data",linetype="Mode") +
+    theme(plot.title=element_text(hjust=.5))
 }
 ```
 
@@ -87,7 +88,9 @@ cross_plot("auprc","Native and cross-task average precision","Average Precision"
 # AUROC ranking-error curves
 
 ```{r ranking}
-cross_plot("ranking_error","Native and cross-task AUROC ranking error","1 - AUROC")
+cross_plot("ranking_error",
+           "EVN and SVN ranking errors for native and cross-task",
+           "1 - AUROC")
 ```
 
 # Chromosome composition
@@ -97,7 +100,11 @@ composition <- chromosome_composition(x |>
   filter(Mode == "Native") |>
   transmute(Group=`Model task`, Split, checkpoint_index, endpoint_chromosome,
             n_training_total, n_evaluation_total))
-chromosome_composition_plot(composition, palette=task_colors)
+chromosome_composition_plot(
+  composition,
+  title="Native EVN and SVN chromosome composition",
+  palette=task_colors
+)
 ```
 
 # Full-training comparison

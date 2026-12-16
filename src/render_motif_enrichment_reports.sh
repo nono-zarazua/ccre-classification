@@ -23,3 +23,5 @@ Rscript -e 'rmarkdown::render(
   params=list(architecture="ls-gkm", display_name="LS-GKM"),
   knit_root_dir=getwd(), envir=new.env(parent=globalenv())
 )'
+
+Rscript src/render_motif_attribution_comparison.R

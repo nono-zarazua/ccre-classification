@@ -19,6 +19,19 @@ chromosome_x_theme <- function() {
   ggplot2::theme(axis.text.x=ggplot2::element_text(angle=45, hjust=1))
 }
 
+chromosome_task_label <- function(analysis_name) {
+  labels <- c(
+    "enhancer-versus-negative"="EVN",
+    "silencer-versus-negative"="SVN",
+    "enhancer-versus-silencer"="EVS",
+    "Enhancer versus negative"="EVN",
+    "Silencer versus negative"="SVN",
+    "Enhancer versus silencer"="EVS"
+  )
+  label <- unname(labels[analysis_name])
+  ifelse(is.na(label), analysis_name, label)
+}
+
 chromosome_composition <- function(data) {
   required <- c("Group", "Split", "checkpoint_index", "endpoint_chromosome",
                 "n_training_total", "n_evaluation_total")
@@ -74,7 +87,7 @@ chromosome_composition_plot <- function(data, title="Observations per chromosome
                                         palette=NULL) {
   p <- ggplot2::ggplot(data, ggplot2::aes(Chromosome, Observations, fill=Group)) +
     ggplot2::geom_col(width=.72) +
-    ggplot2::geom_text(ggplot2::aes(label=Label), hjust=-.08, size=3) +
+    ggplot2::geom_text(ggplot2::aes(label=Label), hjust=-.08, size=4) +
     ggplot2::facet_wrap(~Group, ncol=1, scales="free_x") +
     ggplot2::coord_flip(clip="off") +
     ggplot2::scale_y_continuous(labels=scales::comma,
@@ -85,7 +98,14 @@ chromosome_composition_plot <- function(data, title="Observations per chromosome
       x=NULL, y="Observations", fill=NULL
     ) +
     ggplot2::guides(fill="none") +
-    ggplot2::theme(plot.margin=ggplot2::margin(5.5, 80, 5.5, 5.5))
+    ggplot2::theme(
+      axis.title=ggplot2::element_text(size=14),
+      axis.text=ggplot2::element_text(size=12),
+      strip.text=ggplot2::element_text(size=16, face="bold"),
+      plot.title=ggplot2::element_text(size=18, face="bold", hjust=.5),
+      plot.subtitle=ggplot2::element_text(size=12, hjust=.5),
+      plot.margin=ggplot2::margin(5.5, 100, 5.5, 5.5)
+    )
   if (!is.null(palette)) p <- p + ggplot2::scale_fill_manual(values=palette)
   p
 }

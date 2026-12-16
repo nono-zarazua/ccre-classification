@@ -153,7 +153,10 @@ curve_plot("ranking_error", paste(params$model_name, "AUROC ranking-error curves
 composition <- chromosome_composition(metrics |>
   transmute(Group=params$analysis_name, Split, checkpoint_index,
             endpoint_chromosome, n_training_total, n_evaluation_total))
-chromosome_composition_plot(composition)
+chromosome_composition_plot(
+  composition,
+  title=paste(chromosome_task_label(params$analysis_name), "chromosome composition")
+)
 ```
 
 # Full-training comparison

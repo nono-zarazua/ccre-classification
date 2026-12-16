@@ -153,7 +153,12 @@ curve_plot("ranking_error", "AUROC ranking error by negative-background type",
 composition <- chromosome_composition(metrics |>
   transmute(Group=as.character(Background), Split, checkpoint_index,
             endpoint_chromosome, n_training_total, n_evaluation_total))
-chromosome_composition_plot(composition, palette=background_colors)
+chromosome_composition_plot(
+  composition,
+  title=paste(chromosome_task_label(params$analysis_name),
+              "real-versus-synthetic chromosome composition"),
+  palette=background_colors
+)
 ```
 
 # Final-model comparison
